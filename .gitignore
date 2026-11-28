@@ -17,3 +17,8 @@ etc/
 # Local backups and feed database (never publish)
 /backups/
 /elfeed/
+/auto-save-list/
+
+# Generated shortcut catalog for local review
+/docs/keybindings.html
+/docs/keybindings.csv

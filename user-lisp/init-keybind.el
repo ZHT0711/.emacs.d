@@ -148,8 +148,67 @@ Use the current `tab-width'; whitespace inside strings is included."
 (keymap-global-set "C-<tab>" #'bs-cycle-next)
 (keymap-global-set "C-S-<tab>" #'bs-cycle-previous)
 (keymap-global-set "C-a" #'back-to-indentation)
-;; C-z 保持默认的 suspend-frame(挂起)
+;; Evil uses C-z to switch Emacs/Normal; C-x C-z keeps suspend-frame.
 (keymap-global-set "C-S-z" #'undo-redo)
+
+(defvar-keymap nn-evil-leader-map
+  :doc "Personal commands available under SPC in Evil command states."
+  "SPC" #'switch-to-buffer
+  "b b" #'switch-to-buffer
+  "b n" #'next-buffer
+  "b p" #'previous-buffer
+  "c a" #'eglot-code-actions
+  "c d" #'xref-find-definitions
+  "c r" #'xref-find-references
+  "f s" #'save-buffer
+  "s f" #'project-find-file
+  "s g" #'project-find-regexp)
+
+(with-eval-after-load 'evil
+  ;; Keep Vim features discoverable even when familiar C-keys use Emacs commands.
+  ;; Set these explicitly so reloading this file updates an existing leader map.
+  (dolist (entry '(("v v" . evil-visual-char)
+                   ("v l" . evil-visual-line)
+                   ("v b" . evil-visual-block)
+                   ("v r" . evil-visual-restore)
+                   ("p p" . evil-paste-after)
+                   ("p P" . evil-paste-before)
+                   ("p r" . evil-paste-from-register)
+                   ("p h n" . evil-paste-pop-next)
+                   ("p h p" . evil-paste-pop)
+                   ("u u" . evil-undo)
+                   ("u r" . evil-redo)
+                   ("j b" . evil-jump-backward)
+                   ("j f" . evil-jump-forward)))
+    (keymap-set nn-evil-leader-map (car entry) (cdr entry)))
+  ;; Reuse Evil's complete native window prefix instead of copying its bindings.
+  (keymap-set nn-evil-leader-map "w" evil-window-map)
+  (dolist (map (list evil-normal-state-map
+                     evil-visual-state-map
+                     evil-motion-state-map))
+    (keymap-set map "SPC" nn-evil-leader-map))
+  ;; Undo the former all-state overrides when reloading an existing session.
+  ;; Fresh Evil maps are left alone; only our previous Emacs commands match.
+  (dolist (spec '((evil-normal-state-map evil-paste-pop-next evil-paste-pop nil)
+                  (evil-visual-state-map nil nil nil)
+                  (evil-motion-state-map nil nil evil-visual-block)
+                  (evil-replace-state-map evil-complete-next evil-complete-previous evil-quoted-insert)
+                  (evil-operator-state-map nil nil nil)))
+    (dolist (binding '(("C-n" next-line 1) ("C-p" previous-line 2)
+                       ("C-v" scroll-up-command 3)))
+      (let ((map (symbol-value (car spec)))
+            (original (nth (nth 2 binding) spec)))
+        (when (eq (keymap-lookup map (car binding)) (nth 1 binding))
+          (if original
+              (keymap-set map (car binding) original)
+            (keymap-unset map (car binding) t))))))
+  ;; Restore Insert from Evil's own binding list, including C-n/p/v and C-k.
+  ;; FORCE also withdraws our earlier overrides when this file is reloaded.
+  (evil-update-insert-state-bindings nil nil t)
+  ;; Always enter Normal from Emacs, even after previously leaving Insert.
+  (keymap-set evil-emacs-state-map "C-z" #'evil-normal-state)
+  (keymap-set evil-normal-state-map "] b" #'next-buffer)
+  (keymap-set evil-normal-state-map "[ b" #'previous-buffer))
 
 (use-package which-key
   :ensure nil
@@ -162,7 +221,17 @@ Use the current `tab-width'; whitespace inside strings is included."
     "C-c w" "text/whitespace"
     "C-c w t" "spaces -> tabs"
     "C-c w s" "tabs -> spaces"
-    "C-c y" "insert snippet")
+    "C-c y" "insert snippet"
+    "SPC b" "buffers"
+    "SPC c" "code"
+    "SPC f" "files"
+    "SPC s" "search"
+    "SPC j" "jump history"
+    "SPC p" "paste/registers"
+    "SPC p h" "paste history"
+    "SPC u" "undo/redo"
+    "SPC v" "visual selection"
+    "SPC w" "windows")
   (which-key-mode 1))
 
 (provide 'init-keybind)

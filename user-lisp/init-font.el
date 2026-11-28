@@ -20,7 +20,7 @@
          for spec = (font-spec :family font)
          when (find-font spec)
          return (progn
-                  (setq face-font-rescale-alist `((,font . 1.3)))
+                  (setf (alist-get font face-font-rescale-alist nil nil #'equal) 1.3)
                   (set-fontset-font t 'han spec)))
 ;; Symbol
 (cl-loop for font in '("Segoe UI Symbol" "Apple Symbols" "Symbol")
@@ -44,7 +44,7 @@
          for spec = (font-spec :family font)
          when (find-font spec)
          return (progn
-                  (setq face-font-rescale-alist `((,font . 0.95)))
+                  (setf (alist-get font face-font-rescale-alist nil nil #'equal) 0.95)
                   (cl-loop for char in '(?λ ?┌ ?─ ?│ ?├ ?╰ ?►)
                            do (set-fontset-font t char spec nil 'prepend))))
 

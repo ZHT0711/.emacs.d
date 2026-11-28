@@ -1,0 +1,67 @@
+# Elegant Emacs
+
+**默认 Emacs，按需 Vim。**
+
+日常保留熟悉的 Emacs 键位；想快速移动、选择、修改时，按 `C-z` 进入 NORMAL，再按一次回到 EMACS。
+
+![默认 EMACS 状态：紫色徽标与 Catppuccin Mocha](example/emacs.png)
+
+<details>
+<summary>查看 NORMAL 状态</summary>
+
+![NORMAL 状态：绿色 Vim 图标与原生 Evil 操作](example/normal.png)
+
+</details>
+
+*Windows 图形界面 · Catppuccin Mocha · TSX（web-mode）*
+
+## 编辑方案
+
+| 状态 | 使用方式 |
+| --- | --- |
+| **EMACS** | 普通编辑缓冲区默认进入，沿用 Emacs 与个人快捷键 |
+| **NORMAL** | `C-z` 切入，使用 Vim 移动、操作符和 `SPC` 菜单；`C-z` 返回 EMACS |
+| **INSERT** | 从 NORMAL 按 `i` 进入，`Esc` 返回；保留完整 Evil 原生绑定 |
+
+Help、Shell 等特殊主模式保留 Evil 原有的初始状态约定。
+
+## 几个特点
+
+- **状态一眼可见**：Catppuccin Mocha，紫色 Emacs 徽标、固定绿色 Vim 图标；Git 与诊断信息按需显示。
+- **补全不抢回车**：Corfu 用 Tab 确认，RET 留给换行；Vertico、Orderless、Consult 负责查找与筛选。
+- **脚本统一编辑**：JS / TS / JSX / TSX 使用 web-mode，不依赖这些语言的 tree-sitter 语法库，也不自动启动语言服务器。
+- **保留 Emacs 开发工具**：Project、Eglot、Flymake、Magit、Dape；Speedbar 可以聚焦，日常切窗跳过侧栏。
+
+## 常用入口
+
+`SPC` 菜单在 NORMAL / VISUAL / MOTION 状态使用，EMACS / INSERT 的空格仍是普通输入。
+
+| 按键 | 操作 |
+| --- | --- |
+| `SPC SPC` / `SPC b` | 缓冲区切换与导航 |
+| `SPC s f` / `SPC s g` | 项目文件 / 项目文本搜索 |
+| `SPC v` / `SPC p` | 选择 / 粘贴、寄存器与粘贴历史 |
+| `SPC u` / `SPC j` | 撤销重做 / 跳转历史 |
+| `SPC w` | 切窗、分屏与窗口管理 |
+| `M-o` | 聚焦 Speedbar |
+| `C-x C-z` | GUI 最小化；TUI 挂起到 Shell，用 `fg` 恢复 |
+
+Linux TUI 里，`C-z` 由 Emacs 接收并用于切换编辑状态；外部 Shell 原有的作业控制不变。
+
+## 开始使用
+
+需要 **GNU Emacs 31+**、Git；首次安装需要联网。图形界面推荐安装 Cascadia Mono 和 Symbols Nerd Font Mono；TUI 的图标由终端字体负责。
+
+先备份已有配置，再克隆到 Emacs 的用户配置目录：
+
+```sh
+git clone https://github.com/ZHT0711/.emacs.d.git ~/.emacs.d
+```
+
+克隆后正常启动 Emacs。更新配置时请保留自己的 `custom.el`；语言服务器、格式化器、ripgrep 等外部工具按使用场景安装。
+
+- `user-lisp/`：功能模块；`user-lisp/lang/`：语言配置。
+- `user-lisp/init-local.el`：个人偏好；`custom.el`：Customize 保存的设置。
+- `.nn/`：运行状态与缓存；与本地备份、已安装包一起留在本机。
+
+基于 [zHaOdANiuu/.emacs.d](https://github.com/zHaOdANiuu/.emacs.d) 调整，保留模块化结构，按个人编辑习惯维护。

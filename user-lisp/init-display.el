@@ -112,12 +112,14 @@
      (space-mark ?\  [?·] [?.])))
   :config
   (defun my-code-whitespace-mode ()
-    "Show tab markers in code without drawing a marker for every space."
+    "Show tab markers in code and space dots in visible selected text."
     (setq-local whitespace-style '(face indentation tabs tab-mark))
     (whitespace-mode 1)
-    ;; Space markers are created only for the currently selected region.
     (add-hook 'post-command-hook #'my-update-selected-space-markers nil t)
-    (add-hook 'deactivate-mark-hook #'my-clear-selected-space-markers nil t))
+    (add-hook 'window-scroll-functions #'my-selected-space-markers-after-scroll nil t)
+    (add-hook 'whitespace-mode-hook #'my-update-selected-space-markers nil t)
+    (add-hook 'deactivate-mark-hook #'my-clear-selected-space-markers nil t)
+    (add-hook 'change-major-mode-hook #'my-clear-selected-space-markers nil t))
   (defvar-local my-selected-space-marker-overlays nil)
   (defvar-local my-selected-space-marker-state nil)
   (defun my-clear-selected-space-markers ()
@@ -125,40 +127,50 @@
     (mapc #'delete-overlay my-selected-space-marker-overlays)
     (setq my-selected-space-marker-overlays nil
           my-selected-space-marker-state nil))
+  (defun my-selected-space-marker-visible-ranges (beg end)
+    "Return merged visible parts of the selected range from BEG to END."
+    (let (ranges merged)
+      (dolist (window (get-buffer-window-list (current-buffer) nil 'visible))
+        (let ((start (max beg (point-min) (window-start window)))
+              (stop (min end (point-max)
+                         (or (window-end window t) (window-start window)))))
+          (when (< start stop)
+            (push (cons start stop) ranges))))
+      (dolist (range (sort ranges (lambda (a b) (< (car a) (car b)))))
+        (if (and merged (<= (car range) (cdar merged)))
+            (setcdr (car merged) (max (cdar merged) (cdr range)))
+          (push range merged)))
+      (nreverse merged)))
+  (defun my-selected-space-markers-after-scroll (window _start)
+    "Refresh selected space dots after WINDOW scrolls."
+    (with-current-buffer (window-buffer window)
+      (my-update-selected-space-markers)))
   (defun my-update-selected-space-markers ()
-    "Show dots only for spaces inside the active selected region."
-    (let* ((active (and (use-region-p) mark-active))
-           (beg (and active (region-beginning)))
-           (end (and active (region-end)))
-           (state (and active
-                       (list beg end (buffer-chars-modified-tick)))))
+    "Show space dots only in visible portions of the active selection."
+    (let* ((active (and (bound-and-true-p whitespace-mode)
+                        (use-region-p) mark-active))
+           (ranges (and active
+                        (my-selected-space-marker-visible-ranges
+                         (region-beginning) (region-end))))
+           ;; Moving an offscreen selection edge need not rebuild visible dots.
+           (state (and active (list ranges (buffer-chars-modified-tick)))))
       (unless (equal state my-selected-space-marker-state)
         (mapc #'delete-overlay my-selected-space-marker-overlays)
         (setq my-selected-space-marker-overlays nil
               my-selected-space-marker-state state)
-        (when active
+        (save-match-data
           (save-excursion
-            (goto-char beg)
-            (while (re-search-forward " +" end t)
-              (let* ((match-beg (match-beginning 0))
-                     (match-end (match-end 0))
-                     (marker (make-overlay match-beg match-end nil nil t))
-                     (dots (propertize
-                            (make-string (- match-end match-beg) ?·)
-                            'face 'whitespace-space)))
-                (overlay-put marker 'display dots)
-                (overlay-put marker 'evaporate t)
-                (push marker my-selected-space-marker-overlays))))))))
-  ;; HACK: Suppress display mapping marks in overlays.
-  (set-face-attribute 'nobreak-space nil :underline nil)
-  (define-advice overlay-put (:filter-args (args) nn-bypass-whitespace-display)
-    (if-let* ((prop (nth 1 args))
-              (val (nth 2 args))
-              ((eq prop 'display))
-              ((stringp val))
-              ((string-search " " val)))
-        `(,(car args) display ,(string-replace " " "\u00a0" val))
-      args))
+            (dolist (range ranges)
+              (goto-char (car range))
+              (while (re-search-forward " +" (cdr range) t)
+                (let* ((beg (match-beginning 0))
+                       (end (match-end 0))
+                       (marker (make-overlay beg end nil nil t)))
+                  (overlay-put marker 'display
+                               (propertize (make-string (- end beg) ?·)
+                                           'face 'whitespace-space))
+                  (overlay-put marker 'evaporate t)
+                  (push marker my-selected-space-marker-overlays)))))))))
   ;; HACK: `whitespace-mode' inundates child frames with whitespace markers.
   (defun my-whitespace--in-parent-frame-p () (null (frame-parameter nil 'parent-frame)))
   (add-function :before-while whitespace-enable-predicate #'my-whitespace--in-parent-frame-p))
