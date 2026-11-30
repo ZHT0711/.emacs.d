@@ -367,7 +367,7 @@
   (telega-chat-mode . telega-completions-setup-capf)
   (telega-image-mode . image-transform-fit-to-window)
   :custom
-  (telega-server-libs-prefix "D:/local")
+  (telega-server-libs-prefix (if (eq system-type 'windows-nt) "D:/local" "/usr/local"))
   (telega-avatar-workaround-gaps-for (when (display-graphic-p) '(return t)))
   (telega-translate-to-language-by-default "zh")
   (telega-msg-save-dir "~/Downloads")

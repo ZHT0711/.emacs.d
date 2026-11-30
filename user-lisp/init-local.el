@@ -171,6 +171,10 @@
 ;;把minibuffer也干掉（等neomacs的匹配）
 (setq minibuffer-frame-mode nil)
 
+;; Keep Neomacs' cursor in the theme color instead of cycling through colors.
+(with-eval-after-load 'neomacs-effects
+  (customize-set-variable 'neomacs-effect-cursor-color-cycle '(:enabled nil)))
+
 ;; === nn-world current-line number face override (local preference) ===
 (defun my-nn-world-line-number-face ()
   "Pink background with deep-red text for the current line number."

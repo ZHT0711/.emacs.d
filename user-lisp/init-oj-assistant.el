@@ -3,7 +3,9 @@
 (defvar oj-assistant-command-map)
 (declare-function oj-assistant-maybe-enable "oj-assistant")
 
-(let ((directory "E:/OJ-Assistant-Emacs"))
+(let ((directory (if (eq system-type 'windows-nt)
+                     "E:/OJ-Assistant-Emacs"
+                   (expand-file-name "~/OJ-Assistant-Emacs"))))
   (when (file-readable-p (expand-file-name "oj-assistant.el" directory))
     (add-to-list 'load-path directory)
     (require 'oj-assistant)

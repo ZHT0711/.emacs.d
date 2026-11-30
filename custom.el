@@ -68,9 +68,8 @@
      telega vertico vundo wallabag web-mode yasnippet-capf yasnippet-snippets))
  '(package-vc-selected-packages
    '((color-picker :url "https://github.com/zHaOdANiuu/color-picker.el")))
- '(safe-local-variable-values
-   '((nn-citre-external-tags "c:/Users/you/.cache/tags/system.tags")
-     (citre-mode . t) (citre-mode) (citre-mode . 1)
+  '(safe-local-variable-values
+    '((citre-mode . t) (citre-mode) (citre-mode . 1)
      (nn-citre-external-tags "~/.cache/tags/system.tags")
      (counsel-etags-extra-tags-files "~/.cahce/tags/system.tags")
      (eval and buffer-file-name (not (eq major-mode 'package-recipe-mode))
