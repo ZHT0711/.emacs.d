@@ -27,7 +27,7 @@ Help、Shell 等特殊主模式保留 Evil 原有的初始状态约定。
 
 ## 几个特点
 
-- **状态一眼可见**：Catppuccin Mocha，紫色 Emacs 徽标、固定绿色 Vim 图标；Git 与诊断信息按需显示。
+- **状态一眼可见**：Catppuccin Mocha，紫色 Emacs 徽标、固定绿色 Vim 图标；语言模式旁显示对应的 Nerd Font 图标，Git 与诊断信息按需显示。
 - **补全不抢回车**：Corfu 用 Tab 确认，RET 留给换行；Vertico、Orderless、Consult 负责查找与筛选。
 - **脚本统一编辑**：JS / TS / JSX / TSX 使用 web-mode，不依赖这些语言的 tree-sitter 语法库，也不自动启动语言服务器。
 - **保留 Emacs 开发工具**：Project、Eglot、Flymake、Magit、Dape；Speedbar 可以聚焦，日常切窗跳过侧栏。

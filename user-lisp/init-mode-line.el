@@ -179,10 +179,30 @@ Keep this local to the mode line so completion and file icons are unchanged.")
               (sort (mapcar (lambda (m) (string-trim-right (symbol-name m) "-mode$")) modes)
                     #'string<)))))
 
+(defun nn-mode-line-mode-icon ()
+  "Return the current language's Nerd Font icon.
+Use file extensions for editing modes shared by multiple languages."
+  (let* ((file (or buffer-file-name (buffer-name)))
+         (extension (file-name-extension file)))
+    (cond
+     ((derived-mode-p 'simpc-mode)
+      (nn-mode-line--icon
+       #'nerd-icons-icon-for-mode
+       (if (member extension '("C" "cc" "cpp" "cxx" "c++" "hpp" "hxx" "h++"
+                               "cppm" "ixx"))
+           'c++-mode
+         'c-mode)))
+     ((and buffer-file-name (derived-mode-p 'web-mode))
+      (nn-mode-line--icon
+       #'nerd-icons-icon-for-file
+       (if (member extension '("mts" "cts")) "file.ts" file)))
+     (t (nn-mode-line--icon #'nerd-icons-icon-for-mode major-mode)))))
+
 (defun nn-mode-line-mode-format ()
   (nn-mode-line--prop
    (nn-mode-line--tag
-    (string-trim-right (symbol-name major-mode) "-mode$")
+    (concat (nn-mode-line-mode-icon) " "
+            (string-trim-right (symbol-name major-mode) "-mode$"))
     'subtext0 'shadow)
    "mouse-1: switch major mode"
    (lambda () (interactive)
