@@ -192,19 +192,50 @@ Use file extensions for editing modes shared by multiple languages."
                                "cppm" "ixx"))
            'c++-mode
          'c-mode)))
-     ((and buffer-file-name (derived-mode-p 'web-mode))
+     ((derived-mode-p 'web-mode)
       (nn-mode-line--icon
        #'nerd-icons-icon-for-file
-       (if (member extension '("mts" "cts")) "file.ts" file)))
+       (concat "mode."
+               (pcase (nn-mode-line-mode-name)
+                 ("JavaScript" "js")
+                 ("TypeScript" "ts")
+                 (name (downcase name))))))
      (t (nn-mode-line--icon #'nerd-icons-icon-for-mode major-mode)))))
+
+(defun nn-mode-line-mode-name ()
+  "Return a language-aware label for the current major mode."
+  (or (when (derived-mode-p 'web-mode)
+        (let ((extension (downcase
+                          (or (file-name-extension
+                               (or buffer-file-name (buffer-name))) ""))))
+          (pcase extension
+            ((or "js" "mjs" "cjs") "JavaScript")
+            ((or "ts" "mts" "cts") "TypeScript")
+            ("jsx" "JSX")
+            ("tsx" "TSX")
+            ((or "html" "htm" "xhtml") "HTML")
+            ("vue" "Vue")
+            ("svelte" "Svelte")
+            ((or "php" "phtml") "PHP")
+            ("erb" "ERB")
+            ("ejs" "EJS")
+            ("twig" "Twig")
+            ((or "jinja" "jinja2") "Jinja")
+            (_ (pcase (bound-and-true-p web-mode-content-type)
+                 ("javascript" "JavaScript")
+                 ("typescript" "TypeScript")
+                 ("jsx" "JSX")
+                 ("html" "HTML")
+                 ("xml" "XML")
+                 ("json" "JSON"))))))
+      (string-trim-right (symbol-name major-mode) "-mode$")))
 
 (defun nn-mode-line-mode-format ()
   (nn-mode-line--prop
    (nn-mode-line--tag
-    (concat (nn-mode-line-mode-icon) " "
-            (string-trim-right (symbol-name major-mode) "-mode$"))
+    (concat (nn-mode-line-mode-icon) " " (nn-mode-line-mode-name))
     'subtext0 'shadow)
-   "mouse-1: switch major mode"
+   (format "Major mode: %s\nmouse-1: switch major mode" major-mode)
    (lambda () (interactive)
      (let* ((name (completing-read "Language: " (nn-mode-line--prog-modes) nil t))
             (mode (intern (concat name "-mode"))))
