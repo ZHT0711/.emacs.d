@@ -1,6 +1,7 @@
 ;;; -*- lexical-binding: t -*-
 
 ;; Font download link
+;; [Ioskeley Mono](https://github.com/ahatem/IoskeleyMono)
 ;; [IBM Plex Mono](https://github.com/IBM/plex)
 ;; [Iosevka SS13](https://github.com/be5invis/Iosevka)
 ;; [LXGW WenKai Mono](https://github.com/lxgw/LxgwWenKai)
@@ -10,7 +11,8 @@
 (require 'cl-lib)
 
 ;; Default
-(cl-loop for font in '("IBM Plex Mono" "JetBrains Mono" "Iosevka SS13" "Cascadia Mono")
+(cl-loop for font in '("Ioskeley Mono" "IBM Plex Mono" "JetBrains Mono"
+                       "Iosevka SS13" "Cascadia Mono")
          when (find-font (font-spec :family font))
          return (set-face-attribute 'default nil :family font :height 140))
 ;; Chinese

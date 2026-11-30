@@ -50,7 +50,7 @@ Linux TUI 里，`C-z` 由 Emacs 接收并用于切换编辑状态；外部 Shell
 
 ## 开始使用
 
-需要 **GNU Emacs 31+**、Git；首次安装需要联网。图形界面推荐安装 Cascadia Mono 和 Symbols Nerd Font Mono；TUI 的图标由终端字体负责。
+需要 **GNU Emacs 31+**、Git；首次安装需要联网。图形界面的默认英文字体为 [Ioskeley Mono](https://github.com/ahatem/IoskeleyMono)，字号 14pt；安装其标准版发布包 `IoskeleyMono.zip` 中的 TTF 文件即可。中文优先使用 LXGW WenKai Mono，图标使用 Symbols Nerd Font Mono；TUI 的字体与图标由终端负责。
 
 先备份已有配置，再克隆到 Emacs 的用户配置目录：
 
