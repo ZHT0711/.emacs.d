@@ -26,6 +26,8 @@
   (require 'init-theme)
   (require 'init-def)
   (load custom-file)
+  (when (fboundp 'nn-environment-initialize)
+    (nn-environment-initialize))
   (require 'init-local)
   (when (display-graphic-p)
     (require 'init-font))
@@ -50,6 +52,4 @@
   (require 'init-rime)
   (require 'init-word-move)
   (require 'init-context-menu)
-  ;; Local init-home shows Recent Files; upstream enables recentf inside its own init-home.
-  (recentf-mode 1)
   (require 'init-home))

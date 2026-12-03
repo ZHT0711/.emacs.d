@@ -86,6 +86,8 @@
   (magit-commit-show-diff nil)
   (magit-commit-ask-to-stage nil)
   (magit-auto-revert-mode nil)
+  (magit-process-connection-type nil)
+  (magit-log-section-commit-count 5)
   (magit-refresh-verbose nil)
   (magit-refresh-status-buffer nil)
   (magit-revision-insert-related-refs nil)
@@ -96,47 +98,10 @@
   (magit-status-sections-hook
    '(magit-insert-status-headers
      magit-insert-untracked-files
-     my-magit-insert-unstaged-files
-     my-magit-insert-staged-files
+     magit-insert-unstaged-changes
+     magit-insert-staged-changes
      magit-insert-recent-commits))
   :config
-  (defconst my-magit--status-alist
-    '(("M" "modified" . (:foreground "#f9e2af"))
-      ("A" "new file" . (:foreground "#a6e3a1"))
-      ("D" "deleted"  . (:foreground "#f38ba8"))
-      ("R" "renamed"  . (:foreground "#89b4fa"))
-      ("C" "copied"   . (:foreground "#94e2d5"))
-      ("U" "unmerged" . (:foreground "#cba6f7"))))
-
-  (defun my-magit--insert (lines)
-    "Insert file status LINES as Magit file sections."
-    (dolist (line lines)
-      (let* ((parts (split-string line "\t"))
-             (code (car parts))
-             (file (car (last parts)))
-             (info (and code (assoc (substring code 0 1) my-magit--status-alist))))
-        (magit-insert-section (file file)
-          (insert
-           (propertize
-            (format "%-10s%s\n" (if info (cadr info) code) file)
-            'font-lock-face (if info (cddr info) 'magit-diff-file-heading))))))
-    (insert "\n"))
-
-  (defun my-magit-insert-unstaged-files ()
-    "Insert compact status entries for unstaged files."
-    (when-let* ((lines (magit-git-lines "diff" "--name-status")))
-      (magit-insert-section (unstaged)
-        (magit-insert-heading t "Unstaged changes")
-        (my-magit--insert lines))))
-
-  (defun my-magit-insert-staged-files ()
-    "Insert compact status entries for staged files."
-    (unless (magit-bare-repo-p)
-      (when-let* ((lines (magit-git-lines "diff" "--cached" "--name-status")))
-        (magit-insert-section (staged)
-          (magit-insert-heading t "Staged changes")
-          (my-magit--insert lines)))))
-
   (defun my-magit-reveal-point-if-invisible-h ()
     "Reveal the point if in an invisible region."
     (if (derived-mode-p 'org-mode)
@@ -148,5 +113,37 @@
     (interactive)
     (when-let* ((file (magit-file-at-point)))
       (magit-diff-dwim nil `(,file)))))
+
+(use-package magit-fast
+  :vc (:url "https://github.com/zHaOdANiuu/magit-fast" :rev :newest)
+  :after magit
+  :demand t
+  :config
+  ;; The package's line-based parser cannot preserve quoted/non-ASCII paths.
+  ;; NUL records keep filenames exact and one status call serves all sections.
+  (defun nn-magit-fast-porcelain-parse ()
+    "Parse Git status once, preserving spaces, tabs and Unicode filenames."
+    (let (untracked staged unstaged)
+      (dolist (record (split-string
+                       (magit-git-output "status" "--porcelain=v1" "-z" "--no-renames")
+                       "\0" t))
+        (when (> (length record) 3)
+          (let ((x (aref record 0)) (y (aref record 1))
+                (file (substring record 3)))
+            (if (and (eq x ??) (eq y ??))
+                (push (cons "??" file) untracked)
+              (unless (memq x '(?\s ??))
+                (push (cons (char-to-string x) file) staged))
+              (unless (eq y ?\s)
+                (push (cons (char-to-string y) file) unstaged))))))
+      (list :untracked (nreverse untracked)
+            :staged (nreverse staged) :unstaged (nreverse unstaged))))
+  (advice-add 'magit-fast--porcelain-parse :override #'nn-magit-fast-porcelain-parse)
+  (make-variable-buffer-local 'magit-fast--porcelain-cache)
+  (defun nn-magit-fast-before-refresh (&rest _)
+    "Drop cached status before refreshing this buffer, including direct refresh."
+    (when magit-fast-mode (magit-fast--porcelain-invalidate)))
+  (advice-add 'magit-refresh-buffer :before #'nn-magit-fast-before-refresh)
+  (magit-fast-mode 1))
 
 (provide 'init-vc)

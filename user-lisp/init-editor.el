@@ -91,7 +91,7 @@
 
 (use-package hideshow-savefold
   :ensure nil
-  :hook prog-mode
+  :hook (nn-first-file . hideshow-savefold-mode)
   :custom (hideshow-savefold-directory (concat nn-directory "hideshow-savefold")))
 
 (use-package hideshow

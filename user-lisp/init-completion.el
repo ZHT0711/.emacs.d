@@ -47,6 +47,23 @@
   ;; ignore jsonrpc log
   (fset #'jsonrpc--log-event #'ignore))
 
+(use-package cape
+  :commands (cape-file cape-elisp-block cape-keyword)
+  :init
+  ;; Keep major-mode/LSP completion first; these are cheap, lazy fallbacks.
+  (dolist (capf '(cape-file cape-elisp-block cape-keyword))
+    (add-hook 'completion-at-point-functions capf t))
+  (defun nn-eglot-extra-capfs ()
+    "Retain fallback sources when Eglot installs buffer-local completion."
+    (dolist (capf '(cape-file cape-elisp-block cape-keyword))
+      (add-hook 'completion-at-point-functions capf t t)))
+  (add-hook 'eglot-managed-mode-hook #'nn-eglot-extra-capfs)
+  :config
+  (advice-add 'comint-completion-at-point :around #'cape-wrap-nonexclusive)
+  (advice-add 'eglot-completion-at-point :around #'cape-wrap-buster)
+  (advice-add 'eglot-completion-at-point :around #'cape-wrap-nonexclusive)
+  (advice-add 'pcomplete-completions-at-point :around #'cape-wrap-nonexclusive))
+
 (use-package orderless
   :demand t
   :custom

@@ -249,4 +249,14 @@ files, so this replace calls to `pp' with the much faster `prin1'."
       (side . bottom)
       (slot . 1)))))
 
+(use-package winner
+  :ensure nil
+  :hook (nn-first-input . winner-mode)
+  :custom (winner-ring-size 64)
+  :config
+  (dolist (name '("*Compile-Log*" "*inferior-lisp*" "*Fuzzy Completions*"
+                  "*Apropos*" "*Help*" "*cvs*" "*Buffer List*" "*Ibuffer*"
+                  "*esh command on file*"))
+    (add-to-list 'winner-boring-buffers name)))
+
 (provide 'init-base)

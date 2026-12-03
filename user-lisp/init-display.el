@@ -50,6 +50,23 @@
   :ensure nil
   :custom (tooltip-resize-echo-area t))
 
+(use-package display-fill-column-indicator
+  :ensure nil
+  :commands display-fill-column-indicator-mode
+  :hook ((display-fill-column-indicator-mode text-scale-mode)
+         . nn-fill-column-indicator-stipple)
+  :init
+  (setq-default display-fill-column-indicator-character ?\s)
+  (defun nn-fill-column-indicator-stipple ()
+    "Use a one-pixel column guide, calculating it only when visible."
+    (when (and (bound-and-true-p display-fill-column-indicator-mode)
+               (display-graphic-p))
+      (let* ((width (max 1 (window-font-width)))
+             (bits (make-string (/ (+ width 7) 8) 0)))
+        (aset bits (1- (length bits)) (ash 1 (% (1- width) 8)))
+        (set-face-attribute 'fill-column-indicator nil
+                            :stipple (list width 1 (string-make-unibyte bits)))))))
+
 (use-package display-line-numbers
   :ensure nil
   :hook

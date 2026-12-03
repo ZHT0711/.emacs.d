@@ -92,7 +92,8 @@
   (package-check-signature nil)
   (package-archives
    '(("melpa-cn" . "https://mirrors.tuna.tsinghua.edu.cn/elpa/melpa/")
-     ("gnu-cn"   . "https://mirrors.tuna.tsinghua.edu.cn/elpa/gnu/"))))
+     ("gnu-cn"   . "https://mirrors.tuna.tsinghua.edu.cn/elpa/gnu/")
+     ("nongnu-cn" . "https://mirrors.tuna.tsinghua.edu.cn/elpa/nongnu/"))))
 
 (use-package use-package
   :ensure nil
@@ -101,30 +102,6 @@
   (use-package-always-defer t)
   (use-package-expand-minimally t))
 
-(use-package env
-  :ensure nil
-  :init
-  (setenv "TERM" "xterm-256color")
-  (when (eq system-type 'windows-nt)
-    (setenv "GIT_TERMINAL_PROMPT" "0")
-    (setenv "GIT_ASK_YESNO" "false")
-    (setenv "GIT_PAGER" "cat")
-    (setenv "GIT_ASKPASS" "git-gui--askpass")
-
-    (unless (getenv-internal "HOME")
-      (when-let* ((home (getenv "USERPROFILE")))
-        (setenv "HOME" home)
-        (setq abbreviated-home-dir nil)))
-
-    (when-let* ((bash (or (let ((msys "C:/msys64/usr/bin/bash.exe"))
-                            (and (file-exists-p msys) msys))
-                          (executable-find "bash.exe"))))
-      ;; Non-login Bash inherits Emacs' PATH; include its companion tools.
-      ;; `exec-path' also lets Emacs detect grep before invoking the shell.
-      (let ((bin (directory-file-name (file-name-directory bash))))
-        (add-to-list 'exec-path bin)
-        (unless (member bin (parse-colon-path (getenv "PATH")))
-          (setenv "PATH" (concat bin path-separator (getenv "PATH")))))
-      (setq shell-file-name bash)
-      (setenv "MSYSTEM" "UCRT64")
-      (setenv "SHELL" bash))))
+;; Shell preferences must exist before package activation and init.el.
+(load (expand-file-name "user-lisp/init-environment.el" user-emacs-directory)
+      nil t)

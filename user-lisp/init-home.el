@@ -9,15 +9,16 @@
      (expand-file-name "user-lisp" user-emacs-directory))))
 (require 'recentf)
 (require 'bookmark)
-(recentf-mode 1)
 
 (defconst nn-home-buffer-name "*HOME*")
-(defconst nn-home-logo (create-image (concat user-lisp-directory "logo.png")))
-(defconst nn-home-emacs-init-string
+(defvar nn-home-logo nil
+  "Dashboard logo, created only on first graphical render.")
+
+(defun nn-home-init-string ()
+  "Return current package count and measured initialization time."
   (propertize
    (format "%d packages loaded in %s"
-           (length package-activated-list)
-           (emacs-init-time))
+           (length package-activated-list) (emacs-init-time))
    'face '(:inherit font-lock-type-face :height 0.8)))
 
 (defvar-keymap nn-home-keymap
@@ -140,9 +141,12 @@
     (let ((inhibit-read-only t))
       (erase-buffer)
       (insert "\n")
-      (insert-image nn-home-logo)
-      (insert "\n")
-      (insert nn-home-emacs-init-string)
+      (when (display-graphic-p)
+        (unless nn-home-logo
+          (setq nn-home-logo (create-image (concat user-lisp-directory "logo.png"))))
+        (insert-image nn-home-logo)
+        (insert "\n"))
+      (insert (nn-home-init-string))
       (insert "\n\n")
       (nn-home-insert-group
        "Config"
@@ -167,12 +171,25 @@
   (when (eq (current-buffer) (get-buffer nn-home-buffer-name))
     (nn-home-render)))
 
-(nn-home-create)
-(nn-home-set-margins)
-(nn-home-render)
-(nn-home-show)
-(goto-char (point-min))
-(nn-home-next-line)
+(defun nn-home-init ()
+  "Create the dashboard after startup, without hiding command-line files."
+  (let ((original (current-buffer)))
+    (recentf-mode 1)
+    (nn-home-create)
+    (nn-home-render)
+    (when (and (not noninteractive)
+               (not (buffer-file-name original))
+               (member (buffer-name original) '("*scratch*" "*GNU Emacs*")))
+      (nn-home-show))
+    (when (get-buffer-window nn-home-buffer-name)
+      (nn-home-set-margins))
+    (with-current-buffer nn-home-buffer-name
+      (goto-char (point-min))
+      (nn-home-next-line))))
+
+(add-hook 'emacs-startup-hook #'nn-home-init 90)
+(when (daemonp)
+  (add-hook 'server-after-make-frame-hook #'nn-home-init))
 
 (keymap-global-set "C-<f1>" #'nn-home-show)
 

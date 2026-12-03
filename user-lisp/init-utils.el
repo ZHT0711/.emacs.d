@@ -124,6 +124,13 @@
     (text-scale-set -2)
     (calfw-refresh-calendar-buffer)))
 
+(use-package emureader
+  :commands (emureader-mode emureader-open-doc emureader-build)
+  :config
+  ;; open-doc calls native functions before entering the major mode.
+  ;; Load the module only when the reader itself is first requested.
+  (emureader--load-module))
+
 (use-package gt
   :bind
   ("C-c t w" . my-translate-word)

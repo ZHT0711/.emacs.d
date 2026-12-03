@@ -1,0 +1,679 @@
+{
+  "date": "2026-12-03",
+  "emacs": "32.0.50 (build 5cc99aa3)",
+  "system": "Windows, MPS incremental GC; default igc-step-interval=0",
+  "runs_per_policy": 3,
+  "order": [
+    "personal",
+    "upstream",
+    "upstream",
+    "personal",
+    "personal",
+    "upstream"
+  ],
+  "workload": "Same full GUI configuration. Open generated 500-function Lisp/TS/Python files, 60 scripted edit/font-lock/redisplay operations, 720 Orderless completion + 1000-item JSON decoding replays, 12-second idle tail. All inputs in temporary directories.",
+  "limits": [
+    "Both gc-cons variables are documented as ineffective with MPS. gcs-done/gc-elapsed do not measure its automatic work.",
+    "Scripted command replay, not real keyboard input or live language-server latency. Keyboard macros do not reset current-idle-time; the upstream idle callback may run inside replay after 5 seconds since initial idleness.",
+    "Three process runs per policy; timer and OS scheduling noise remain. Each idle timer repeats only once per idle episode.",
+    "No Linux or traditional-GC performance claim. No change to the GC policy or Linux GC code.",
+    "Pilot, incomplete timed-out run, and later harness smoke test excluded."
+  ],
+  "decision": "Retain personal GC configuration. Upstream did not demonstrate a useful memory or latency advantage on this installed Windows MPS build.",
+  "gc_block_identical_to_HEAD": true,
+  "gc_block_sha256": "d8fc32cd54181cdc5cbecdfe9185f9b465d18e521c1c9980235550d1ac87f5bd",
+  "medians": {
+    "personal": {
+      "startup_ms": 1540.8859,
+      "edit_p95_ms": 52.2149,
+      "completion_json_p95_ms": 24.9318,
+      "completion_json_total_ms": 9022.0698,
+      "idle_private_mib": 244.69140625,
+      "idle_working_mib": 245.125,
+      "peak_private_mib": 245.50390625,
+      "idle_6_to_12_cpu_ms": 171.875,
+      "mps_committed_idle_mib": 205.85546875
+    },
+    "upstream": {
+      "startup_ms": 1664.5141,
+      "edit_p95_ms": 58.6733,
+      "completion_json_p95_ms": 38.165,
+      "completion_json_total_ms": 12475.7402,
+      "idle_private_mib": 243.0390625,
+      "idle_working_mib": 243.4140625,
+      "peak_private_mib": 243.8515625,
+      "idle_6_to_12_cpu_ms": 171.875,
+      "mps_committed_idle_mib": 204.1328125
+    }
+  },
+  "raw_directory": "C:\\Users\\skowosy\\AppData\\Local\\Temp\\emacs-feature-upgrade-20261203\\win-gc",
+  "runs": [
+    {
+      "label": "a1-personal",
+      "policy": "personal",
+      "startup": {
+        "count": 1,
+        "total_ms": 1540.8859,
+        "p50_ms": 1540.8859,
+        "p95_ms": 1540.8859,
+        "max_ms": 1540.8859,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "first-use": {
+        "count": 1,
+        "total_ms": 5620.6776,
+        "p50_ms": 5620.6776,
+        "p95_ms": 5620.6776,
+        "max_ms": 5620.6776,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "edit": {
+        "count": 60,
+        "total_ms": 2394.9016,
+        "p50_ms": 40.8973,
+        "p95_ms": 54.17509999999999,
+        "max_ms": 62.69950000000001,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "completion-json": {
+        "count": 720,
+        "total_ms": 8634.8527,
+        "p50_ms": 7.14715,
+        "p95_ms": 22.916,
+        "max_ms": 373.15680000000003,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "startup_sample": {
+        "t": 1796301388.0916674,
+        "working_mib": 110.71484375,
+        "private_mib": 97.19140625,
+        "cpu_seconds": 2.03125,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 0.1035117
+      },
+      "loaded_sample": {
+        "t": 1796301393.7628694,
+        "working_mib": 139.546875,
+        "private_mib": 122.53125,
+        "cpu_seconds": 6.40625,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 5.7616648
+      },
+      "edited_sample": {
+        "t": 1796301396.2045138,
+        "working_mib": 140.66015625,
+        "private_mib": 123.57421875,
+        "cpu_seconds": 8.765625,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 8.2006758
+      },
+      "active_sample": {
+        "t": 1796301404.978341,
+        "working_mib": 244.8828125,
+        "private_mib": 244.4140625,
+        "cpu_seconds": 17.515625,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 16.9736473
+      },
+      "idle6_sample": {
+        "t": 1796301411.0372548,
+        "working_mib": 245.0859375,
+        "private_mib": 244.63671875,
+        "cpu_seconds": 17.671875,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 23.0381398
+      },
+      "idle12_sample": {
+        "t": 1796301417.0200734,
+        "working_mib": 245.125,
+        "private_mib": 244.69140625,
+        "cpu_seconds": 17.921875,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 29.0277584
+      },
+      "peak_private_mib": 245.50390625,
+      "peak_working_mib": 258.90234375,
+      "idle_6_to_12_cpu_ms": 250.0,
+      "idle_gcs": 0,
+      "compat_gc_calls": [],
+      "mps_committed_active_mib": 205.85546875,
+      "mps_committed_idle_mib": 205.85546875,
+      "mps_spare_idle_mib": 91.3984375
+    },
+    {
+      "label": "b2-upstream",
+      "policy": "upstream",
+      "startup": {
+        "count": 1,
+        "total_ms": 2431.3662,
+        "p50_ms": 2431.3662,
+        "p95_ms": 2431.3662,
+        "max_ms": 2431.3662,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "first-use": {
+        "count": 1,
+        "total_ms": 4232.797299999999,
+        "p50_ms": 4232.797299999999,
+        "p95_ms": 4232.797299999999,
+        "max_ms": 4232.797299999999,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "edit": {
+        "count": 60,
+        "total_ms": 2661.8642,
+        "p50_ms": 45.297399999999996,
+        "p95_ms": 59.8717,
+        "max_ms": 73.5531,
+        "gcs": 1,
+        "gc_ms": 0.0258
+      },
+      "completion-json": {
+        "count": 720,
+        "total_ms": 12475.7402,
+        "p50_ms": 10.329999999999998,
+        "p95_ms": 38.165,
+        "max_ms": 564.3002,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "startup_sample": {
+        "t": 1796301479.1340532,
+        "working_mib": 110.84765625,
+        "private_mib": 97.265625,
+        "cpu_seconds": 2.859375,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 0.0834548
+      },
+      "loaded_sample": {
+        "t": 1796301483.4138904,
+        "working_mib": 139.64453125,
+        "private_mib": 122.74609375,
+        "cpu_seconds": 6.953125,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 4.3514154
+      },
+      "edited_sample": {
+        "t": 1796301486.1190288,
+        "working_mib": 140.74609375,
+        "private_mib": 123.84765625,
+        "cpu_seconds": 9.59375,
+        "gcs": 1,
+        "gc_ms": 0.0258,
+        "idle_seconds": 7.0584989
+      },
+      "active_sample": {
+        "t": 1796301498.779082,
+        "working_mib": 245.35546875,
+        "private_mib": 245.03515625,
+        "cpu_seconds": 21.203125,
+        "gcs": 1,
+        "gc_ms": 0.0258,
+        "idle_seconds": 19.7098291
+      },
+      "idle6_sample": {
+        "t": 1796301504.8618374,
+        "working_mib": 245.55859375,
+        "private_mib": 245.2578125,
+        "cpu_seconds": 21.390625,
+        "gcs": 1,
+        "gc_ms": 0.0258,
+        "idle_seconds": 25.8011685
+      },
+      "idle12_sample": {
+        "t": 1796301510.892643,
+        "working_mib": 245.60546875,
+        "private_mib": 245.3125,
+        "cpu_seconds": 21.5625,
+        "gcs": 1,
+        "gc_ms": 0.0258,
+        "idle_seconds": 31.8228026
+      },
+      "peak_private_mib": 246.12890625,
+      "peak_working_mib": 260.32421875,
+      "idle_6_to_12_cpu_ms": 171.875,
+      "idle_gcs": 0,
+      "compat_gc_calls": [
+        {
+          "time": 1796301484.1197405,
+          "seconds": 6.57e-05
+        }
+      ],
+      "mps_committed_active_mib": 206.3203125,
+      "mps_committed_idle_mib": 206.3203125,
+      "mps_spare_idle_mib": 91.171875
+    },
+    {
+      "label": "c-upstream",
+      "policy": "upstream",
+      "startup": {
+        "count": 1,
+        "total_ms": 1664.5141,
+        "p50_ms": 1664.5141,
+        "p95_ms": 1664.5141,
+        "max_ms": 1664.5141,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "first-use": {
+        "count": 1,
+        "total_ms": 3294.1177000000002,
+        "p50_ms": 3294.1177000000002,
+        "p95_ms": 3294.1177000000002,
+        "max_ms": 3294.1177000000002,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "edit": {
+        "count": 60,
+        "total_ms": 2597.2446,
+        "p50_ms": 43.1375,
+        "p95_ms": 58.6733,
+        "max_ms": 73.7651,
+        "gcs": 1,
+        "gc_ms": 0.0219
+      },
+      "completion-json": {
+        "count": 720,
+        "total_ms": 15380.3074,
+        "p50_ms": 13.389700000000001,
+        "p95_ms": 43.2639,
+        "max_ms": 661.5737,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "startup_sample": {
+        "t": 1796301560.9949286,
+        "working_mib": 110.7578125,
+        "private_mib": 97.1484375,
+        "cpu_seconds": 2.234375,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 0.1290366
+      },
+      "loaded_sample": {
+        "t": 1796301564.3267555,
+        "working_mib": 139.46484375,
+        "private_mib": 122.6015625,
+        "cpu_seconds": 5.46875,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 3.4461954
+      },
+      "edited_sample": {
+        "t": 1796301566.9649932,
+        "working_mib": 140.55078125,
+        "private_mib": 123.67578125,
+        "cpu_seconds": 8.015625,
+        "gcs": 1,
+        "gc_ms": 0.0219,
+        "idle_seconds": 6.0887642
+      },
+      "active_sample": {
+        "t": 1796301582.4969482,
+        "working_mib": 243.171875,
+        "private_mib": 242.76171875,
+        "cpu_seconds": 20.859375,
+        "gcs": 1,
+        "gc_ms": 0.0219,
+        "idle_seconds": 21.6246293
+      },
+      "idle6_sample": {
+        "t": 1796301588.5887876,
+        "working_mib": 243.375,
+        "private_mib": 242.984375,
+        "cpu_seconds": 21.015625,
+        "gcs": 1,
+        "gc_ms": 0.0219,
+        "idle_seconds": 27.7093589
+      },
+      "idle12_sample": {
+        "t": 1796301594.5850415,
+        "working_mib": 243.4140625,
+        "private_mib": 243.0390625,
+        "cpu_seconds": 21.21875,
+        "gcs": 1,
+        "gc_ms": 0.0219,
+        "idle_seconds": 33.7096581
+      },
+      "peak_private_mib": 243.8515625,
+      "peak_working_mib": 258.3515625,
+      "idle_6_to_12_cpu_ms": 203.125,
+      "idle_gcs": 0,
+      "compat_gc_calls": [
+        {
+          "time": 1796301565.894659,
+          "seconds": 5e-05
+        }
+      ],
+      "mps_committed_active_mib": 204.1328125,
+      "mps_committed_idle_mib": 204.1328125,
+      "mps_spare_idle_mib": 87.4140625
+    },
+    {
+      "label": "d-personal",
+      "policy": "personal",
+      "startup": {
+        "count": 1,
+        "total_ms": 1412.7626,
+        "p50_ms": 1412.7626,
+        "p95_ms": 1412.7626,
+        "max_ms": 1412.7626,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "first-use": {
+        "count": 1,
+        "total_ms": 2708.3662999999997,
+        "p50_ms": 2708.3662999999997,
+        "p95_ms": 2708.3662999999997,
+        "max_ms": 2708.3662999999997,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "edit": {
+        "count": 60,
+        "total_ms": 2232.3663,
+        "p50_ms": 38.401700000000005,
+        "p95_ms": 48.108900000000006,
+        "max_ms": 63.552,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "completion-json": {
+        "count": 720,
+        "total_ms": 9058.3583,
+        "p50_ms": 8.0972,
+        "p95_ms": 26.1479,
+        "max_ms": 372.7841,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "startup_sample": {
+        "t": 1796301603.2721875,
+        "working_mib": 110.8671875,
+        "private_mib": 97.27734375,
+        "cpu_seconds": 1.828125,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 0.1295191
+      },
+      "loaded_sample": {
+        "t": 1796301606.0098126,
+        "working_mib": 139.51171875,
+        "private_mib": 122.6484375,
+        "cpu_seconds": 4.484375,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 2.8607328
+      },
+      "edited_sample": {
+        "t": 1796301608.2823563,
+        "working_mib": 140.25390625,
+        "private_mib": 123.3828125,
+        "cpu_seconds": 6.78125,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 5.1340751
+      },
+      "active_sample": {
+        "t": 1796301617.4314396,
+        "working_mib": 242.03515625,
+        "private_mib": 241.82421875,
+        "cpu_seconds": 15.859375,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 14.2918339
+      },
+      "idle6_sample": {
+        "t": 1796301623.4858935,
+        "working_mib": 242.46875,
+        "private_mib": 242.01953125,
+        "cpu_seconds": 15.984375,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 20.3396643
+      },
+      "idle12_sample": {
+        "t": 1796301629.4848769,
+        "working_mib": 242.51171875,
+        "private_mib": 242.07421875,
+        "cpu_seconds": 16.125,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 26.3395661
+      },
+      "peak_private_mib": 242.07421875,
+      "peak_working_mib": 258.0,
+      "idle_6_to_12_cpu_ms": 140.625,
+      "idle_gcs": 0,
+      "compat_gc_calls": [],
+      "mps_committed_active_mib": 203.140625,
+      "mps_committed_idle_mib": 203.140625,
+      "mps_spare_idle_mib": 92.890625
+    },
+    {
+      "label": "e-personal",
+      "policy": "personal",
+      "startup": {
+        "count": 1,
+        "total_ms": 1568.2893,
+        "p50_ms": 1568.2893,
+        "p95_ms": 1568.2893,
+        "max_ms": 1568.2893,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "first-use": {
+        "count": 1,
+        "total_ms": 4790.7926,
+        "p50_ms": 4790.7926,
+        "p95_ms": 4790.7926,
+        "max_ms": 4790.7926,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "edit": {
+        "count": 60,
+        "total_ms": 2367.0604,
+        "p50_ms": 40.01865000000001,
+        "p95_ms": 52.2149,
+        "max_ms": 74.7534,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "completion-json": {
+        "count": 720,
+        "total_ms": 9022.0698,
+        "p50_ms": 7.7753,
+        "p95_ms": 24.9318,
+        "max_ms": 396.2832,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "startup_sample": {
+        "t": 1796301665.851467,
+        "working_mib": 110.796875,
+        "private_mib": 97.35546875,
+        "cpu_seconds": 2.0625,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 0.1249972
+      },
+      "loaded_sample": {
+        "t": 1796301670.669447,
+        "working_mib": 139.67578125,
+        "private_mib": 122.53125,
+        "cpu_seconds": 6.140625,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 4.9381165
+      },
+      "edited_sample": {
+        "t": 1796301673.0802014,
+        "working_mib": 140.7421875,
+        "private_mib": 123.5859375,
+        "cpu_seconds": 8.546875,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 7.3519421
+      },
+      "active_sample": {
+        "t": 1796301682.2314992,
+        "working_mib": 245.12109375,
+        "private_mib": 244.47265625,
+        "cpu_seconds": 17.671875,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 16.5027983
+      },
+      "idle6_sample": {
+        "t": 1796301688.2917876,
+        "working_mib": 245.32421875,
+        "private_mib": 244.6953125,
+        "cpu_seconds": 17.84375,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 22.5653204
+      },
+      "idle12_sample": {
+        "t": 1796301694.287813,
+        "working_mib": 245.37109375,
+        "private_mib": 244.75,
+        "cpu_seconds": 18.015625,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 28.5655517
+      },
+      "peak_private_mib": 245.5625,
+      "peak_working_mib": 259.04296875,
+      "idle_6_to_12_cpu_ms": 171.875,
+      "idle_gcs": 0,
+      "compat_gc_calls": [],
+      "mps_committed_active_mib": 206.05859375,
+      "mps_committed_idle_mib": 206.05859375,
+      "mps_spare_idle_mib": 92.78125
+    },
+    {
+      "label": "f-upstream",
+      "policy": "upstream",
+      "startup": {
+        "count": 1,
+        "total_ms": 1461.4509,
+        "p50_ms": 1461.4509,
+        "p95_ms": 1461.4509,
+        "max_ms": 1461.4509,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "first-use": {
+        "count": 1,
+        "total_ms": 3027.9116,
+        "p50_ms": 3027.9116,
+        "p95_ms": 3027.9116,
+        "max_ms": 3027.9116,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "edit": {
+        "count": 60,
+        "total_ms": 2265.1868,
+        "p50_ms": 38.499449999999996,
+        "p95_ms": 50.2811,
+        "max_ms": 55.2394,
+        "gcs": 1,
+        "gc_ms": 0.0187
+      },
+      "completion-json": {
+        "count": 720,
+        "total_ms": 10577.067,
+        "p50_ms": 9.46755,
+        "p95_ms": 28.869100000000003,
+        "max_ms": 480.1383,
+        "gcs": 0,
+        "gc_ms": 0.0
+      },
+      "startup_sample": {
+        "t": 1796301705.5705774,
+        "working_mib": 110.82421875,
+        "private_mib": 97.16796875,
+        "cpu_seconds": 1.84375,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 0.1257015
+      },
+      "loaded_sample": {
+        "t": 1796301708.605142,
+        "working_mib": 139.50390625,
+        "private_mib": 122.37890625,
+        "cpu_seconds": 4.84375,
+        "gcs": 0,
+        "gc_ms": 0.0,
+        "idle_seconds": 3.1760971
+      },
+      "edited_sample": {
+        "t": 1796301710.9181032,
+        "working_mib": 140.2890625,
+        "private_mib": 123.16796875,
+        "cpu_seconds": 7.0625,
+        "gcs": 1,
+        "gc_ms": 0.0187,
+        "idle_seconds": 5.487949
+      },
+      "active_sample": {
+        "t": 1796301721.6114767,
+        "working_mib": 242.94921875,
+        "private_mib": 242.38671875,
+        "cpu_seconds": 17.484375,
+        "gcs": 1,
+        "gc_ms": 0.0187,
+        "idle_seconds": 16.1762216
+      },
+      "idle6_sample": {
+        "t": 1796301727.6666644,
+        "working_mib": 243.15625,
+        "private_mib": 242.609375,
+        "cpu_seconds": 17.640625,
+        "gcs": 1,
+        "gc_ms": 0.0187,
+        "idle_seconds": 22.2314345
+      },
+      "idle12_sample": {
+        "t": 1796301733.6612084,
+        "working_mib": 243.19140625,
+        "private_mib": 242.6640625,
+        "cpu_seconds": 17.8125,
+        "gcs": 1,
+        "gc_ms": 0.0187,
+        "idle_seconds": 28.2314839
+      },
+      "peak_private_mib": 243.47265625,
+      "peak_working_mib": 258.19921875,
+      "idle_6_to_12_cpu_ms": 171.875,
+      "idle_gcs": 0,
+      "compat_gc_calls": [
+        {
+          "time": 1796301710.4746513,
+          "seconds": 4.49e-05
+        }
+      ],
+      "mps_committed_active_mib": 203.96875,
+      "mps_committed_idle_mib": 203.96875,
+      "mps_spare_idle_mib": 92.01953125
+    }
+  ]
+}
