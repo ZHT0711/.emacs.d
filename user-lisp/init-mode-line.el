@@ -26,10 +26,25 @@
            :box `(:line-width (,nn-mode-line-padding . 1) :color ,background)
            :overline nil :underline nil :inverse-video nil :weight 'normal))))))
 
+(defvar nn-mode-line--theme-generation 0
+  "Counter incremented whenever themes change to invalidate badge caches.")
+(defvar nn-mode-line--evil-cache-active nil
+  "Alist mapping Evil state symbols to cached active-window badges.")
+(defvar nn-mode-line--evil-cache-inactive nil
+  "Alist mapping Evil state symbols to cached inactive-window badges.")
+
+(defun nn-mode-line-invalidate-caches ()
+  "Invalidate cached theme-dependent mode-line badges."
+  (setq nn-mode-line--theme-generation (1+ nn-mode-line--theme-generation)
+        nn-mode-line--evil-cache-active nil
+        nn-mode-line--evil-cache-inactive nil))
+
 (defun nn-mode-line-refresh-appearance (&rest _)
-  "Refresh mode-line colors after a theme change."
+  "Refresh mode-line colors and cached badges after a theme change."
+  (nn-mode-line-invalidate-caches)
   (dolist (frame (frame-list))
-    (nn-mode-line-apply-appearance frame)))
+    (nn-mode-line-apply-appearance frame))
+  (force-mode-line-update t))
 
 (add-hook 'after-make-frame-functions #'nn-mode-line-apply-appearance)
 (add-hook 'enable-theme-functions #'nn-mode-line-refresh-appearance)
@@ -49,6 +64,11 @@
 (defvar-local nn-mode-line--eglot-cache nil)
 (defvar-local nn-mode-line--flymake-cache nil)
 (defvar-local nn-mode-line--flymake-counts '(0 0 0))
+(defvar-local nn-mode-line--mode-cache-gen nil)
+(defvar-local nn-mode-line--mode-cache-mode nil)
+(defvar-local nn-mode-line--mode-cache-context nil)
+(defvar-local nn-mode-line--mode-cache-active nil)
+(defvar-local nn-mode-line--mode-cache-inactive nil)
 
 (defvar nn-mode-line-icon-height 0.85
   "Nerd icon height relative to mode-line text.
@@ -87,14 +107,88 @@ Keep this local to the mode line so completion and file icons are unchanged.")
     icon)
   "Emacs Nerd Font logo with readable contrast on the purple badge.")
 
-(defun nn-mode-line--prop (text help cmd)
+(defconst nn-mode-line--click-maps (make-hash-table :test #'eq)
+  "Cache mapping mode-line click commands to static sparse keymaps.")
+
+(defun nn-mode-line--make-click-map (cmd)
+  "Build a static mode-line mouse-1 keymap invoking CMD."
+  (let ((map (make-sparse-keymap)))
+    (keymap-set map "<mode-line> <mouse-1>" cmd)
+    map))
+
+(defun nn-mode-line--click-map (cmd)
+  "Return a cached static mode-line mouse-1 keymap for CMD."
+  (or (gethash cmd nn-mode-line--click-maps)
+      (puthash cmd (nn-mode-line--make-click-map cmd)
+               nn-mode-line--click-maps)))
+
+(defun nn-mode-line-eglot-open-stderr ()
+  "Open the current Eglot server stderr buffer."
+  (interactive)
+  (if-let* ((s (eglot-current-server))
+            (buf (eglot--stderr-buffer s)))
+      (switch-to-buffer-other-window buf)
+    (message "No LSP server")))
+
+(defun nn-mode-line-goto-line-col ()
+  "Prompt for a line[:col] position and jump to it."
+  (interactive)
+  (let ((input (read-string "Goto line:col (e.g. 42:10): ")))
+    (when (string-match "^\\([0-9]+\\)\\(?::\\([0-9]+\\)\\)?$" input)
+      (goto-line (string-to-number (match-string 1 input)))
+      (when (match-string 2 input)
+        (move-to-column (string-to-number (match-string 2 input)))))))
+
+(defun nn-mode-line-change-encoding ()
+  "Prompt for a coding system and save or reopen the current buffer."
+  (interactive)
+  (let* ((coding (read-coding-system "Coding system: "))
+         (action (completing-read "Action: " '("Save" "Reopen") nil t)))
+    (if (string= action "Save")
+        (progn (set-buffer-file-coding-system coding)
+               (message "Save as %s" coding))
+      (revert-buffer-with-coding-system coding)
+      (save-buffer))))
+
+(defun nn-mode-line-switch-major-mode ()
+  "Prompt for a language mode and switch the current buffer to it."
+  (interactive)
+  (let* ((name (completing-read "Language: " (nn-mode-line--prog-modes) nil t))
+         (mode (intern (concat name "-mode"))))
+    (when (commandp mode)
+      (funcall mode))))
+
+(defconst nn-mode-line--flymake-map
+  (nn-mode-line--click-map #'flymake-show-buffer-diagnostics))
+(defconst nn-mode-line--eglot-map
+  (nn-mode-line--click-map #'nn-mode-line-eglot-open-stderr))
+(defconst nn-mode-line--position-map
+  (nn-mode-line--click-map #'nn-mode-line-goto-line-col))
+(defconst nn-mode-line--encoding-map
+  (nn-mode-line--click-map #'nn-mode-line-change-encoding))
+(defconst nn-mode-line--mode-map
+  (nn-mode-line--click-map #'nn-mode-line-switch-major-mode))
+
+(defun nn-mode-line--prop (text help map-or-cmd)
   (propertize
    text
    'mouse-face 'highlight
    'help-echo help
-   'local-map (let ((map (make-sparse-keymap)))
-                (keymap-set map "<mode-line> <mouse-1>" cmd)
-                map)))
+   'local-map (if (keymapp map-or-cmd)
+                  map-or-cmd
+                (nn-mode-line--click-map map-or-cmd))))
+
+(defconst nn-mode-line--position-template
+  (nn-mode-line--prop
+   "L%l C%c"
+   "mouse-1: goto line:col"
+   nn-mode-line--position-map)
+  "Static mode-line template for cursor line and column.")
+
+(defconst nn-mode-line--position-segment
+  (concat "  " nn-mode-line--position-template)
+  "Static mode-line segment for cursor line and column.")
+(put 'nn-mode-line--position-segment 'risky-local-variable t)
 
 (defun nn-mode-line-vc-format ()
   (or nn-mode-line--vc-cache
@@ -121,7 +215,7 @@ Keep this local to the mode line so completion and file icons are unchanged.")
                     (push (format "%s %d" (car entry) (cdr entry)) segments)))
                 (nn-mode-line--prop
                  (string-join (nreverse segments) " ")
-                 "mouse-1: diagnostics" #'flymake-show-buffer-diagnostics))))))
+                 "mouse-1: diagnostics" nn-mode-line--flymake-map))))))
 
 (defun nn-mode-line-eglot-format ()
   (or nn-mode-line--eglot-cache
@@ -133,38 +227,17 @@ Keep this local to the mode line so completion and file icons are unchanged.")
                  (`(,name . ,_) name)
                  (_ "lsp"))
                "mouse-1: LSP log"
-               (lambda () (interactive)
-                 (if-let* ((s (eglot-current-server))
-                           (buf (eglot--stderr-buffer s)))
-                     (switch-to-buffer-other-window buf)
-                   (message "No LSP server"))))))))
+               nn-mode-line--eglot-map)))))
 
 (defun nn-mode-line-position-format ()
-  (when display-line-numbers-mode
-    (nn-mode-line--prop
-     (format "L%s C%s"
-             (format-mode-line "%l")
-             (format-mode-line "%c"))
-     "mouse-1: goto line:col"
-     (lambda () (interactive)
-       (let ((input (read-string "Goto line:col (e.g. 42:10): ")))
-         (when (string-match "^\\([0-9]+\\)\\(?::\\([0-9]+\\)\\)?$" input)
-           (goto-line (string-to-number (match-string 1 input)))
-           (when (match-string 2 input)
-             (move-to-column (string-to-number (match-string 2 input))))))))))
+  (when (bound-and-true-p display-line-numbers-mode)
+    nn-mode-line--position-template))
 
 (defun nn-mode-line-encoding-format ()
   (nn-mode-line--prop
    (symbol-name buffer-file-coding-system)
    "mouse-1: encoding"
-   (lambda () (interactive)
-     (let* ((coding (read-coding-system "Coding system: "))
-            (action (completing-read "Action: " '("Save" "Reopen") nil t)))
-       (if (string= action "Save")
-           (progn (set-buffer-file-coding-system coding)
-                  (message "Save as %s" coding))
-         (revert-buffer-with-coding-system coding)
-         (save-buffer))))))
+   nn-mode-line--encoding-map))
 
 (defun nn-mode-line--prog-modes ()
   (or nn-mode-line--prog-modes-cache
@@ -230,17 +303,48 @@ Use file extensions for editing modes shared by multiple languages."
                  ("json" "JSON"))))))
       (string-trim-right (symbol-name major-mode) "-mode$")))
 
+(defun nn-mode-line--reset-mode-cache ()
+  "Clear the buffer-local cached major-mode badge."
+  (setq nn-mode-line--mode-cache-gen nil
+        nn-mode-line--mode-cache-mode nil
+        nn-mode-line--mode-cache-context nil
+        nn-mode-line--mode-cache-active nil
+        nn-mode-line--mode-cache-inactive nil))
+
+(defun nn-mode-line--mode-cache-context ()
+  "Return extra cache key data for modes whose icon/name depends on file metadata."
+  (cond
+   ((derived-mode-p 'simpc-mode)
+    (file-name-extension (or buffer-file-name (buffer-name))))
+   ((derived-mode-p 'web-mode)
+    (cons (file-name-extension (or buffer-file-name (buffer-name)))
+          (bound-and-true-p web-mode-content-type)))
+   (t nil)))
+
 (defun nn-mode-line-mode-format ()
-  (nn-mode-line--prop
-   (nn-mode-line--tag
-    (concat (nn-mode-line-mode-icon) " " (nn-mode-line-mode-name))
-    'subtext0 'shadow)
-   (format "Major mode: %s\nmouse-1: switch major mode" major-mode)
-   (lambda () (interactive)
-     (let* ((name (completing-read "Language: " (nn-mode-line--prog-modes) nil t))
-            (mode (intern (concat name "-mode"))))
-       (when (commandp mode)
-         (funcall mode))))))
+  (let ((context (nn-mode-line--mode-cache-context))
+        (selected (mode-line-window-selected-p)))
+    (unless (and (eq nn-mode-line--mode-cache-gen nn-mode-line--theme-generation)
+                 (eq nn-mode-line--mode-cache-mode major-mode)
+                 (equal nn-mode-line--mode-cache-context context))
+      (setq nn-mode-line--mode-cache-gen nn-mode-line--theme-generation
+            nn-mode-line--mode-cache-mode major-mode
+            nn-mode-line--mode-cache-context context
+            nn-mode-line--mode-cache-active nil
+            nn-mode-line--mode-cache-inactive nil))
+    (or (if selected
+            nn-mode-line--mode-cache-active
+          nn-mode-line--mode-cache-inactive)
+        (let ((rendered
+               (nn-mode-line--prop
+                (nn-mode-line--tag
+                 (concat (nn-mode-line-mode-icon) " " (nn-mode-line-mode-name))
+                 'subtext0 'shadow)
+                (format "Major mode: %s\nmouse-1: switch major mode" major-mode)
+                nn-mode-line--mode-map)))
+          (if selected
+              (setq nn-mode-line--mode-cache-active rendered)
+            (setq nn-mode-line--mode-cache-inactive rendered))))))
 
 (defun nn-mode-line--accent-face (color fallback-face)
   "Use theme COLOR for active mode lines, falling back to FALLBACK-FACE."
@@ -285,24 +389,34 @@ Preserve icon metrics.  Optional overrides color only this badge."
                 'help-echo "Unsaved changes")))
 
 (defun nn-mode-line-evil-format ()
-  "Return a theme-colored label for the current buffer's Evil state."
+  "Return a cached theme-colored label for the current buffer's Evil state."
   (when (and (bound-and-true-p evil-local-mode)
              (bound-and-true-p evil-state))
-    (let ((state (pcase evil-state
-                   ('normal '("NORMAL" blue font-lock-function-name-face))
-                   ('insert '("INSERT" green font-lock-string-face))
-                   ('visual '("VISUAL" mauve font-lock-keyword-face))
-                   ('emacs '("EMACS" mauve font-lock-keyword-face))
-                   (_ (list (upcase (symbol-name evil-state))
-                            'overlay1 'shadow)))))
-      (propertize
-       (nn-mode-line--tag
-        (concat (if (eq evil-state 'emacs) nn-mode-line-emacs nn-mode-line-vim)
-                " " (car state))
-        (nth 1 state) (nth 2 state)
-        (when (eq evil-state 'emacs) nn-mode-line-emacs-background)
-        (when (eq evil-state 'emacs) "#FFFFFF"))
-       'help-echo "Current Evil state"))))
+    (let* ((selected (mode-line-window-selected-p))
+           (cache (if selected
+                      nn-mode-line--evil-cache-active
+                    nn-mode-line--evil-cache-inactive)))
+      (or (cdr (assq evil-state cache))
+          (let* ((state (pcase evil-state
+                          ('normal '("NORMAL" blue font-lock-function-name-face))
+                          ('insert '("INSERT" green font-lock-string-face))
+                          ('visual '("VISUAL" mauve font-lock-keyword-face))
+                          ('emacs '("EMACS" mauve font-lock-keyword-face))
+                          (_ (list (upcase (symbol-name evil-state))
+                                   'overlay1 'shadow))))
+                 (rendered
+                  (propertize
+                   (nn-mode-line--tag
+                    (concat (if (eq evil-state 'emacs) nn-mode-line-emacs nn-mode-line-vim)
+                            " " (car state))
+                    (nth 1 state) (nth 2 state)
+                    (when (eq evil-state 'emacs) nn-mode-line-emacs-background)
+                    (when (eq evil-state 'emacs) "#FFFFFF"))
+                   'help-echo "Current Evil state")))
+            (if selected
+                (push (cons evil-state rendered) nn-mode-line--evil-cache-active)
+              (push (cons evil-state rendered) nn-mode-line--evil-cache-inactive))
+            rendered)))))
 
 (define-advice vc-refresh-state (:after (&rest _) reset-nn-vc-cache)
   (setq nn-mode-line--vc-cache nil))
@@ -325,7 +439,7 @@ Preserve icon metrics.  Optional overrides color only this badge."
   (setq nn-mode-line--eglot-cache nil))
 
 (defconst nn-mode-line-format
-  '("%e"
+  `("%e"
     (:eval (nn-mode-line--segment (nn-mode-line-evil-format)))
     (:eval (nn-mode-line--segment (nn-mode-line-modified-format)))
     (:eval (nn-mode-line--segment (nn-mode-line-vc-format)))
@@ -333,11 +447,13 @@ Preserve icon metrics.  Optional overrides color only this badge."
     (:eval (nn-mode-line--segment (nn-mode-line-eglot-format) 'shadow))
     "  " mode-line-misc-info
     mode-line-format-right-align
-    (:eval (nn-mode-line--segment (nn-mode-line-position-format)))
+    (display-line-numbers-mode ,nn-mode-line--position-segment)
     (:eval (nn-mode-line--segment (nn-mode-line-encoding-format) 'shadow))
     (:eval (nn-mode-line--segment (if current-input-method "C" "A") 'shadow))
     (:eval (nn-mode-line--segment (nn-mode-line-mode-format) 'shadow))
     "  "))
+
+(add-hook 'after-change-major-mode-hook #'nn-mode-line--reset-mode-cache)
 
 (dolist (hook '(prog-mode-hook text-mode-hook conf-mode-hook dired-mode-hook))
   (add-hook hook
@@ -345,6 +461,7 @@ Preserve icon metrics.  Optional overrides color only this badge."
               (setq nn-mode-line--vc-cache nil
                     nn-mode-line--eglot-cache nil
                     nn-mode-line--flymake-cache nil)
+              (nn-mode-line--reset-mode-cache)
               (setq-local mode-line-format nn-mode-line-format))))
 
 (provide 'init-mode-line)
