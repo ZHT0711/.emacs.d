@@ -32,6 +32,7 @@
         (exec-path '("C:/Windows")) (calls 0)
         (env-path (getenv "PATH"))
         (test-file (make-temp-file "nn-executable-" nil ".exe")))
+    (set-file-modes test-file #o700)
     (unwind-protect
         (let ((lookup (lambda (&rest _) (cl-incf calls) test-file)))
           (should (equal test-file (nn-executable-find-cached lookup "nn-cmd")))
@@ -60,6 +61,7 @@
         (nn-executable-find-context nil)
         (exec-path '(nil)) (calls 0)
         (test-file (make-temp-file "nn-executable-" nil ".exe")))
+    (set-file-modes test-file #o700)
     (unwind-protect
         (let ((lookup (lambda (&rest _) (cl-incf calls) test-file)))
           (nn-executable-find-cached lookup "nn-cmd")

@@ -104,6 +104,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         target = (root / path).resolve()
         if target != root and root not in target.parents:
             self.send_error(403)
+            return
         if target.is_dir():
             data = self.directory_listing(target, url_path)
             content_type = "text/html; charset=utf-8"
