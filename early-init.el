@@ -14,9 +14,18 @@
 
 (add-hook 'emacs-startup-hook #'my-restore-gc-settings 100)
 
+(defun nn-restore-startup-display (&rest _)
+  "Restore message output and redisplay after startup or on early warnings."
+  (setq inhibit-redisplay nil
+        inhibit-message nil)
+  (advice-remove 'display-warning #'nn-restore-startup-display))
+
+(advice-add 'display-warning :before #'nn-restore-startup-display)
+(add-hook 'after-init-hook #'nn-restore-startup-display -100)
+
 (use-package emacs
   :ensure nil
-  :hook (window-setup . (lambda () (setq inhibit-redisplay nil inhibit-message nil)))
+  :hook (window-setup . nn-restore-startup-display)
   :init
   (put 'if-let 'byte-obsolete-info nil)
   (put 'when-let 'byte-obsolete-info nil)

@@ -38,8 +38,12 @@ Help、Shell 等特殊主模式保留 Evil 原有的初始状态约定。
 
 | 按键 | 操作 |
 | --- | --- |
-| `SPC SPC` / `SPC b` | 缓冲区切换与导航 |
-| `SPC s f` / `SPC s g` | 项目文件 / 项目文本搜索 |
+| `SPC SPC` / `SPC b b` / `SPC b k` | Consult 切换缓冲区 / 关闭当前缓冲区 |
+| `SPC f f` / `SPC f r` / `SPC f s` | 打开文件 / 最近文件 / 保存文件 |
+| `SPC g g` / `SPC g l` | Magit 状态 / 当前文件 Git 日志 |
+| `SPC s f` / `SPC s g` / `SPC s l` | 项目文件 / Ripgrep 搜索 / 当前缓冲区行搜索 |
+| `SPC c a` / `SPC c d` / `SPC c r` / `SPC c x` | 代码操作 / 定义 / 引用 / Flymake 诊断 |
+| `SPC h d` / `M-x nn-doctor` | 环境与依赖诊断报告 |
 | `SPC v` / `SPC p` | 选择 / 粘贴、寄存器与粘贴历史 |
 | `SPC u` / `SPC j` | 撤销重做 / 跳转历史 |
 | `SPC w` | 切窗、分屏与窗口管理 |
@@ -58,7 +62,7 @@ Linux TUI 里，`C-z` 由 Emacs 接收并用于切换编辑状态；外部 Shell
 git clone https://github.com/ZHT0711/.emacs.d.git ~/.emacs.d
 ```
 
-克隆后正常启动 Emacs。更新配置时请保留自己的 `custom.el`；语言服务器、格式化器、ripgrep 等外部工具按使用场景安装。
+克隆后正常启动 Emacs。首次启动或排查字体、图标与外部工具缺失时，可运行 `M-x nn-doctor`（或 `SPC h d`）查看诊断报告与安装提示。更新配置时请保留自己的 `custom.el`；语言服务器、格式化器、ripgrep 等外部工具按使用场景安装。
 
 - `user-lisp/`：功能模块；`user-lisp/lang/`：语言配置。
 - `user-lisp/init-local.el`：个人偏好；`custom.el`：Customize 保存的设置。

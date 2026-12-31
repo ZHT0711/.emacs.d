@@ -11,6 +11,12 @@
 (require 'bookmark)
 
 (defconst nn-home-buffer-name "*HOME*")
+(defconst nn-home-content-width 64
+  "Target maximum content width in columns for `*HOME*' entries.")
+(defconst nn-home-expanded-indicator "[-]"
+  "Terminal-safe indicator for an expanded `*HOME*' section.")
+(defconst nn-home-collapsed-indicator "[+]"
+  "Terminal-safe indicator for a collapsed `*HOME*' section.")
 (defvar nn-home-logo nil
   "Dashboard logo, created only on first graphical render.")
 
@@ -22,12 +28,13 @@
    'face '(:inherit font-lock-type-face :height 0.8)))
 
 (defvar-keymap nn-home-keymap
-  "q" #'kill-emacs
+  "q" #'quit-window
   "n" #'nn-home-next-line
   "p" #'nn-home-previous-line
   "g" #'nn-home-refresh
   "<up>" #'nn-home-previous-line
   "<down>" #'nn-home-next-line
+  "RET" #'nn-home-return-action
   "<return>" #'nn-home-return-action)
 
 (defun nn-home-group-range (group-name)
@@ -40,11 +47,30 @@
         (forward-line 1))
       (cons start (point)))))
 
+(defun nn-home--update-group-header (group-name open-p)
+  "Rewrite the current header line for GROUP-NAME to reflect OPEN-P."
+  (let* ((bol (line-beginning-position))
+         (eol (line-end-position))
+         (indicator (if open-p
+                        nn-home-expanded-indicator
+                      nn-home-collapsed-indicator))
+         (text (format "%s %s" indicator group-name)))
+    (save-excursion
+      (goto-char bol)
+      (delete-region bol eol)
+      (insert text)
+      (add-text-properties
+       bol (line-end-position)
+       `(nn-group-header t nn-group-name ,group-name
+         nn-group-open ,open-p
+         face (:inherit font-lock-keyword-face))))
+    (goto-char bol)))
+
 (defun nn-home-expand-group (group-name)
   (let ((inhibit-read-only t)
         (range (nn-home-group-range group-name)))
     (mapc #'delete-overlay (overlays-in (car range) (cdr range)))
-    (put-text-property (line-beginning-position) (line-end-position) 'nn-group-open t)))
+    (nn-home--update-group-header group-name t)))
 
 (defun nn-home-collapse-group (group-name)
   (let* ((inhibit-read-only t)
@@ -53,7 +79,7 @@
     (overlay-put overlay 'invisible t)
     (overlay-put overlay 'nn-group-overlay t)
     (overlay-put overlay 'nn-group-name group-name)
-    (put-text-property (line-beginning-position) (line-end-position) 'nn-group-open nil)))
+    (nn-home--update-group-header group-name nil)))
 
 (defun nn-home-toggle-group ()
   (let ((group-name (get-text-property (point) 'nn-group-name)))
@@ -97,31 +123,70 @@
   (interactive)
   (nn-home--move-to-entry -1))
 
+(defun nn-home--window-inner-width (win)
+  "Return the available inner column width of WIN excluding margins."
+  (let ((margins (window-margins win)))
+    (+ (window-body-width win)
+       (or (car margins) 0)
+       (or (cdr margins) 0))))
+
+(defun nn-home--available-width ()
+  "Return item truncation width based on the `*HOME*' window width."
+  (let* ((win (get-buffer-window nn-home-buffer-name t))
+         (avail (if win
+                    (nn-home--window-inner-width win)
+                  nn-home-content-width)))
+    (max 16 (min nn-home-content-width avail))))
+
 (defun nn-home-insert-group (group-name items &optional item-action)
-  (let ((action (or item-action #'find-file)))
+  (let ((action (or item-action #'find-file))
+        (width (nn-home--available-width))
+        (ellipsis (if (boundp 'nn-fold-string) nn-fold-string "...")))
     (let ((start (point)))
-      (insert group-name "\n")
+      (insert (format "%s %s\n" nn-home-expanded-indicator group-name))
       (add-text-properties
        start (point)
        `(nn-group-header t nn-group-name ,group-name
          nn-group-open t
          face (:inherit font-lock-keyword-face))))
-    (dolist (item items)
-      (let ((start (point))
-            (line (truncate-string-to-width
-                   (format " %s" item) 64 nil nil nn-fold-string)))
-        (insert line "\n")
-        (add-text-properties
-         start (point)
-         `(nn-group-member ,group-name nn-item-data ,item
-           nn-item-action ,action))))))
+    (if (null items)
+        (let ((start (point)))
+          (insert "  (none)\n")
+          (add-text-properties
+           start (point)
+           `(nn-group-member ,group-name
+             face shadow)))
+      (dolist (item items)
+        (let ((start (point))
+              (line (truncate-string-to-width
+                     (format " %s" item) width nil nil ellipsis)))
+          (insert line "\n")
+          (add-text-properties
+           start (point)
+           `(nn-group-member ,group-name nn-item-data ,item
+             nn-item-action ,action)))))))
 
-(defun nn-home-set-margins ()
-  (let* ((win (get-buffer-window nn-home-buffer-name))
-         (w (window-total-width win)))
-    (with-current-buffer nn-home-buffer-name
-      (setq-local left-margin-width (floor (- w (* w 0.25)) 2)))
-    (set-window-buffer win (get-buffer nn-home-buffer-name))))
+(defun nn-home-set-margins (&optional window)
+  "Center `*HOME*' symmetrically without clipping narrow windows."
+  (let ((buf (get-buffer nn-home-buffer-name)))
+    (when buf
+      (let ((wins (if window
+                      (list window)
+                    (get-buffer-window-list buf nil t))))
+        (dolist (win wins)
+          (when (window-live-p win)
+            (let* ((inner (nn-home--window-inner-width win))
+                   (margin (max 0 (/ (- inner nn-home-content-width) 2))))
+              (with-current-buffer buf
+                (setq-local left-margin-width margin
+                            right-margin-width margin))
+              (set-window-margins win margin margin))))))))
+
+(defun nn-home--on-window-size-change (&optional _frame)
+  "Recalculate `*HOME*' margins when a window displaying it changes size."
+  (when (and (get-buffer nn-home-buffer-name)
+             (get-buffer-window nn-home-buffer-name t))
+    (nn-home-set-margins)))
 
 (defun nn-home-create ()
   (with-current-buffer (get-buffer-create nn-home-buffer-name)
@@ -129,12 +194,8 @@
                 mode-line-format nil
                 display-line-numbers-mode nil)
     (use-local-map nn-home-keymap)
-    (read-only-mode)
-    (add-hook 'kill-buffer-query-functions #'ignore nil t)
-    (add-hook 'window-size-change-functions
-              (lambda (&rest _)
-                (when (get-buffer-window nn-home-buffer-name)
-                  (nn-home-set-margins))))))
+    (read-only-mode 1)
+    (add-hook 'window-size-change-functions #'nn-home--on-window-size-change)))
 
 (defun nn-home-render ()
   (with-current-buffer nn-home-buffer-name
@@ -161,15 +222,58 @@
        (bookmark-all-names)
        #'bookmark-jump))))
 
+(defun nn-home--goto-first-entry ()
+  "Move point to the first actionable entry in `*HOME*'."
+  (goto-char (point-min))
+  (unless (nn-home--entry-p)
+    (nn-home-next-line)))
+
+(defun nn-home--current-entry-id ()
+  "Return an identifier for the entry at point, or nil."
+  (cond
+   ((get-text-property (point) 'nn-group-header)
+    (list 'header (get-text-property (point) 'nn-group-name)))
+   ((get-text-property (point) 'nn-item-data)
+    (list 'item
+          (get-text-property (point) 'nn-group-member)
+          (get-text-property (point) 'nn-item-data)))
+   (t nil)))
+
+(defun nn-home--goto-entry-id (entry-id)
+  "Move point to ENTRY-ID in `*HOME*'; return non-nil if found."
+  (when entry-id
+    (let ((found nil))
+      (save-excursion
+        (goto-char (point-min))
+        (while (and (not found) (not (eobp)))
+          (when (equal (nn-home--current-entry-id) entry-id)
+            (setq found (point)))
+          (forward-line 1)))
+      (when found
+        (goto-char found)
+        (skip-chars-forward " \t" (line-end-position))
+        t))))
+
 (defun nn-home-show ()
   (interactive)
-  (when (get-buffer nn-home-buffer-name)
-    (switch-to-buffer nn-home-buffer-name)))
+  (let ((created (not (get-buffer nn-home-buffer-name))))
+    (when created
+      (nn-home-create)
+      (nn-home-render))
+    (switch-to-buffer nn-home-buffer-name)
+    (nn-home-set-margins (selected-window))
+    (when (or created (not (nn-home--entry-p)))
+      (nn-home--goto-first-entry))))
 
 (defun nn-home-refresh ()
   (interactive)
   (when (eq (current-buffer) (get-buffer nn-home-buffer-name))
-    (nn-home-render)))
+    (let ((entry-id (nn-home--current-entry-id)))
+      (nn-home-render)
+      (when (get-buffer-window nn-home-buffer-name t)
+        (nn-home-set-margins))
+      (unless (nn-home--goto-entry-id entry-id)
+        (nn-home--goto-first-entry)))))
 
 (defun nn-home-init ()
   "Create the dashboard after startup, without hiding command-line files."
@@ -181,11 +285,10 @@
                (not (buffer-file-name original))
                (member (buffer-name original) '("*scratch*" "*GNU Emacs*")))
       (nn-home-show))
-    (when (get-buffer-window nn-home-buffer-name)
+    (when (get-buffer-window nn-home-buffer-name t)
       (nn-home-set-margins))
     (with-current-buffer nn-home-buffer-name
-      (goto-char (point-min))
-      (nn-home-next-line))))
+      (nn-home--goto-first-entry))))
 
 (add-hook 'emacs-startup-hook #'nn-home-init 90)
 (when (daemonp)

@@ -25,10 +25,9 @@
     (add-to-list 'load-path subdir))
   (require 'init-theme)
   (require 'init-def)
-  (load custom-file)
+  (load custom-file 'noerror)
   (when (fboundp 'nn-environment-initialize)
     (nn-environment-initialize))
-  (require 'init-local)
   (when (display-graphic-p)
     (require 'init-font))
   (require 'init-base)
@@ -52,4 +51,18 @@
   (require 'init-rime)
   (require 'init-word-move)
   (require 'init-context-menu)
-  (require 'init-home))
+  (require 'init-home)
+  (require 'init-doctor)
+  (nn-check-emacs-version)
+  (condition-case err
+      (require 'init-local)
+    (error
+     (if (fboundp 'nn-restore-startup-display)
+         (nn-restore-startup-display)
+       (setq inhibit-redisplay nil
+             inhibit-message nil))
+     (display-warning
+      'init-local
+      (format "Failed to load user-lisp/init-local.el: %s"
+              (error-message-string err))
+      :error))))

@@ -106,12 +106,19 @@
   :bind (:map minibuffer-local-map ("M-A" . marginalia-cycle))
   :config (marginalia-mode 1))
 
+(defun nn-consult-ripgrep-or-grep (&optional dir initial)
+  "Run `consult-ripgrep' when `rg' is available, else fall back to `consult-grep'."
+  (interactive "P")
+  (if (executable-find "rg")
+      (consult-ripgrep dir initial)
+    (consult-grep dir initial)))
+
 (use-package consult
   :bind
   (("C-x b" . consult-buffer)
    ("C-x r b" . consult-bookmark)
    ("M-s l" . consult-line)
-   ("M-s r" . consult-ripgrep)
+   ("M-s r" . nn-consult-ripgrep-or-grep)
    ("M-g e" . consult-compile-error)
    ("M-g f" . consult-flymake)
    ("M-y" . consult-yank-pop))
