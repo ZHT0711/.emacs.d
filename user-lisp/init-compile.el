@@ -21,7 +21,19 @@
 (defun my-compile--up (marker)
   "从当前文件所在目录向上查找含 MARKER 的目录，返回其绝对路径（结尾带 /）。"
   (when-let* ((file (or (buffer-file-name) default-directory)))
-    (locate-dominating-file file marker)))
+    (unless (file-remote-p file)
+      (locate-dominating-file file marker))))
+
+(defun my-compile--up-any (markers)
+  "从当前文件所在目录向上单次遍历查找含 MARKERS 中任一项的目录。"
+  (when-let* ((file (or (buffer-file-name) default-directory)))
+    (unless (file-remote-p file)
+      (locate-dominating-file
+       file
+       (lambda (dir)
+         (cl-some (lambda (marker)
+                    (file-exists-p (expand-file-name marker dir)))
+                  markers))))))
 
 (defconst my-compile--go-markers '("go.mod" "go.work")
   "Go module 的标记文件。")
@@ -56,7 +68,7 @@
 
 (defun my-compile-go-root ()
   "go.mod / go.work 所在目录；没有（单文件脚本）则返回 nil。"
-  (cl-some #'my-compile--up my-compile--go-markers))
+  (my-compile--up-any my-compile--go-markers))
 
 (defun my-compile-go-command ()
   "Go 的编译检查命令：module 内用 `go build ./...'，否则 `go build <file>'。"
@@ -88,7 +100,7 @@
   (my-compile--up "CMakeLists.txt"))
 
 (defun my-compile-c-make-root ()
-  (or (my-compile--up "Makefile") (my-compile--up "makefile")))
+  (my-compile--up-any '("Makefile" "makefile")))
 
 (defun my-compile-c-cmake-build-dir ()
   "已经存在的 CMake 构建目录（绝对路径），没有则 nil。"
@@ -126,25 +138,25 @@
 
 (defun my-compile-c-command ()
   "C/C++ 的编译命令：CMake > Makefile > 单文件。"
-  (cond
-   ((my-compile-c-cmake-build-dir)
-    (format "cmake --build %s -j" (my-compile--shq (my-compile-c-cmake-build-dir))))
-   ((my-compile-c-make-root)
-    (format "make -C %s" (my-compile--shq (directory-file-name (my-compile-c-make-root)))))
-   (t (my-compile-c-single-command))))
+  (if-let* ((build (my-compile-c-cmake-build-dir)))
+      (format "cmake --build %s -j" (my-compile--shq build))
+    (if-let* ((make-root (my-compile-c-make-root)))
+        (format "make -C %s" (my-compile--shq (directory-file-name make-root)))
+      (my-compile-c-single-command))))
 
 (defun my-compile-c-run-command ()
   "C/C++ 的「编译并运行」命令。"
-  (let ((build (my-compile-c-cmake-build-dir))
-        (base  (file-name-base (buffer-file-name))))
-    (cond
-     (build (format "%s && %s" (my-compile-c-command)
-                    (my-compile--shq (my-compile-c-exe build base))))
-     ((my-compile-c-make-root)
-      (format "%s && %s" (my-compile-c-command)
-              (my-compile--shq (my-compile-c-exe
-                                (directory-file-name (my-compile-c-make-root)) base))))
-     (t (format "%s && %s" (my-compile-c-single-command)
+  (let ((base (file-name-base (buffer-file-name))))
+    (if-let* ((build (my-compile-c-cmake-build-dir)))
+        (format "cmake --build %s -j && %s"
+                (my-compile--shq build)
+                (my-compile--shq (my-compile-c-exe build base)))
+      (if-let* ((make-root (my-compile-c-make-root)))
+          (let ((dir (directory-file-name make-root)))
+            (format "make -C %s && %s"
+                    (my-compile--shq dir)
+                    (my-compile--shq (my-compile-c-exe dir base))))
+        (format "%s && %s" (my-compile-c-single-command)
                 (my-compile--shq
                  (concat "./" (file-name-nondirectory (my-compile-c-single-exe)))))))))
 
@@ -154,16 +166,14 @@
 
 (defun my-compile-python-bin ()
   "优先用项目 venv 里的 python，其次 $VIRTUAL_ENV，最后 PATH 上的 python。"
-  (or (cl-find-if #'file-exists-p
-                  (delq nil
-                        (list (when-let* ((root (my-compile--up ".venv")))
-                                (expand-file-name "Scripts/python.exe" root))
-                              (when-let* ((root (my-compile--up ".venv")))
-                                (expand-file-name "bin/python" root))
-                              (when-let* ((env (getenv "VIRTUAL_ENV")))
-                                (expand-file-name "Scripts/python.exe" env))
-                              (when-let* ((env (getenv "VIRTUAL_ENV")))
-                                (expand-file-name "bin/python" env)))))
+  (or (when-let* ((root (my-compile--up ".venv")))
+        (cl-find-if #'file-exists-p
+                    (list (expand-file-name "Scripts/python.exe" root)
+                          (expand-file-name "bin/python" root))))
+      (when-let* ((env (getenv "VIRTUAL_ENV")))
+        (cl-find-if #'file-exists-p
+                    (list (expand-file-name "Scripts/python.exe" env)
+                          (expand-file-name "bin/python" env))))
       "python"))
 
 (defun my-compile-python-command ()
@@ -250,8 +260,10 @@
 ;; 打开文件时就把 `compile-command' 设好，这样你原有的 C-c c 也能直接跑。
 (defun my-compile-set-command-h ()
   "把 `compile-command' 设成本语言的默认命令。"
-  (when-let* ((cmd (ignore-errors (my-compile-command))))
-    (setq-local compile-command cmd)))
+  (let ((target (or (buffer-file-name) default-directory)))
+    (unless (and target (file-remote-p target))
+      (when-let* ((cmd (ignore-errors (my-compile-command))))
+        (setq-local compile-command cmd)))))
 
 (dolist (hook '(go-ts-mode-hook go-mode-hook
                 c-mode-hook c-ts-mode-hook c++-mode-hook c++-ts-mode-hook

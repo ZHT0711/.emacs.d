@@ -61,7 +61,8 @@ jobs:
             --eval '(hideshow-savefold-mode 1)' \
             -l tests/upstream-features-tests.el \
             -l tests/mode-line-tests.el \
-            --eval '(ert-run-tests-batch-and-exit "\\`nn-\\(executable-cache\\|environment-preferences\\|home-does-not-hide-files\\|winner-restores-window-layout\\|column-guide-stipple\\|fold-\\|init-def-\\|mode-line-\\)")'
+            -l tests/compile-tests.el \
+            --eval '(ert-run-tests-batch-and-exit "\\`nn-\\(executable-cache\\|environment-preferences\\|home-does-not-hide-files\\|winner-restores-window-layout\\|column-guide-stipple\\|fold-\\|init-def-\\|mode-line-\\|c-toolchain-\\|compile-\\)")'
 
       - name: Compile and test Python helpers
         run: |
