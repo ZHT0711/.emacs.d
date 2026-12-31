@@ -10,7 +10,9 @@ tutorial/
 tramp
 
 *.elc
-#*#
+*.pyc
+__pycache__/
+\#*#
 etc/
 
 # Local backups and feed database (never publish)

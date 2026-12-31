@@ -63,14 +63,14 @@
 
 (defun my-surround-word (char)
   (interactive "cWrap char: ")
-  (when-let (bnd (bounds-of-thing-at-point 'word))
+  (when-let* ((bnd (bounds-of-thing-at-point 'word)))
     (save-excursion
       (goto-char (cdr bnd)) (insert char)
       (goto-char (car bnd)) (insert char))))
 
 (defun my-surround-replace (char)
   (interactive "cReplace surrounding chars with: ")
-  (when-let ((bounds (bounds-of-thing-at-point 'word)))
+  (when-let* ((bounds (bounds-of-thing-at-point 'word)))
     (save-excursion
       (goto-char (car bounds))
       (when (search-backward-regexp "[^[:space:]]" (line-beginning-position) t)
@@ -81,7 +81,7 @@
 
 (defun my-surround-replace-pair (old-char new-char)
   (interactive "cWrap char? \ncReplace surrounding chars with: ")
-  (when-let ((bounds (bounds-of-thing-at-point 'word)))
+  (when-let* ((bounds (bounds-of-thing-at-point 'word)))
     (save-excursion
       (goto-char (car bounds))
       (when (search-backward (string old-char) (line-beginning-position) t)

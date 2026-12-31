@@ -319,5 +319,220 @@
                          (equal (cdr-safe (cdr-safe entry)) label))
                        which-key-replacement-alist)))))
 
+(defvar eglot--managed-mode)
+
+(ert-deftest nn-c-toolchain-no-writes-on-mode-hooks-and-eglot-guard ()
+  (require 'init-c-toolchains)
+  (dolist (hook '(c-mode-hook c-ts-mode-hook c++-mode-hook c++-ts-mode-hook simpc-mode-hook))
+    (should-not (memq #'my-c-toolchain-update-clangd-db
+                      (and (boundp hook) (symbol-value hook)))))
+  (should (memq #'my-c-toolchain--eglot-managed-h eglot-managed-mode-hook))
+  (let* ((tmp (make-temp-file "nn-clangd-hook-" t))
+         (nn-directory (expand-file-name "cache/" tmp))
+         (my-c-toolchain--clangd-db-cache (make-hash-table :test #'equal))
+         (writes 0)
+         (orig-write (symbol-function 'write-region)))
+    (unwind-protect
+        (cl-letf (((symbol-function 'executable-find)
+                   (lambda (cmd &rest _) (concat "/usr/bin/" cmd)))
+                  ((symbol-function 'write-region)
+                   (lambda (&rest args) (cl-incf writes) (apply orig-write args))))
+          ;; Opening a C file must not trigger fallback DB writes.
+          (let ((c-file (expand-file-name "main.c" tmp)))
+            (with-temp-file c-file (insert "int main(void) { return 0; }\n"))
+            (setq writes 0)
+            (with-current-buffer (find-file-noselect c-file)
+              (unwind-protect
+                  (progn
+                    (c-mode)
+                    (should (= writes 0))
+                    ;; Guarded eglot-managed-mode-hook ignores inactive eglot--managed-mode.
+                    (let ((eglot--managed-mode nil))
+                      (my-c-toolchain--eglot-managed-h))
+                    (should (= writes 0))
+                    ;; When Eglot manages a C buffer, fallback DB is updated once.
+                    (let ((eglot--managed-mode t))
+                      (my-c-toolchain--eglot-managed-h)
+                      (should (= writes 1))
+                      ;; Second hook run is a cache hit with zero writes.
+                      (my-c-toolchain--eglot-managed-h)
+                      (should (= writes 1))))
+                (set-buffer-modified-p nil)
+                (kill-buffer (current-buffer)))))
+          ;; Non-C/C++ buffers managed by Eglot must not touch the fallback DB.
+          (let ((txt-file (expand-file-name "notes.c" tmp)))
+            (with-temp-file txt-file (insert "not c mode\n"))
+            (setq writes 0)
+            (with-current-buffer (find-file-noselect txt-file)
+              (unwind-protect
+                  (progn
+                    (text-mode)
+                    (let ((eglot--managed-mode t))
+                      (my-c-toolchain--eglot-managed-h))
+                    (should (= writes 0)))
+                (set-buffer-modified-p nil)
+                (kill-buffer (current-buffer))))))
+      (delete-directory tmp t))))
+
+(ert-deftest nn-c-toolchain-cache-hit-toolchain-switch-and-recovery ()
+  (require 'init-c-toolchains)
+  (let* ((tmp (make-temp-file "nn-clangd-cache-" t))
+         (nn-directory (expand-file-name "cache/" tmp))
+         (my-c-toolchain--clangd-db-cache (make-hash-table :test #'equal))
+         (src (expand-file-name "demo.cpp" tmp))
+         (reads 0)
+         (writes 0)
+         (orig-read (symbol-function 'insert-file-contents))
+         (orig-write (symbol-function 'write-region)))
+    (unwind-protect
+        (progn
+          (with-temp-file src (insert "int main() { return 0; }\n"))
+          (cl-letf (((symbol-function 'executable-find)
+                     (lambda (cmd &rest _) (concat "/usr/bin/" cmd)))
+                    ((symbol-function 'insert-file-contents)
+                     (lambda (&rest args) (cl-incf reads) (apply orig-read args)))
+                    ((symbol-function 'write-region)
+                     (lambda (&rest args) (cl-incf writes) (apply orig-write args))))
+            (with-current-buffer (find-file-noselect src)
+              (unwind-protect
+                  (progn
+                    (c++-mode)
+                    (setq reads 0 writes 0)
+                    ;; First update creates compile_commands.json.
+                    (let* ((dir (my-c-toolchain-update-clangd-db))
+                           (db (expand-file-name "compile_commands.json" dir)))
+                      (should dir)
+                      (should (file-exists-p db))
+                      (should (= writes 1))
+                      ;; Repeated update hits in-memory cache: 0 reads, 0 writes.
+                      (setq reads 0 writes 0)
+                      (should (equal dir (my-c-toolchain-update-clangd-db)))
+                      (should (= reads 0))
+                      (should (= writes 0))
+                      ;; Clearing in-memory cache reads disk but skips rewrite when unchanged.
+                      (clrhash my-c-toolchain--clangd-db-cache)
+                      (setq reads 0 writes 0)
+                      (should (equal dir (my-c-toolchain-update-clangd-db)))
+                      (should (= reads 1))
+                      (should (= writes 0))
+                      ;; Switching toolchain immediately updates the DB entry.
+                      (setq-local my-c-toolchain 'clang)
+                      (setq reads 0 writes 0)
+                      (should (equal dir (my-c-toolchain-update-clangd-db)))
+                      (should (= writes 1))
+                      (let ((parsed (with-temp-buffer
+                                      (funcall orig-read db)
+                                      (json-parse-buffer :object-type 'plist :array-type 'array))))
+                        (should (= 1 (length parsed)))
+                        (should (equal "/usr/bin/clang++"
+                                       (aref (plist-get (aref parsed 0) :arguments) 0))))
+                      ;; Deleting the DB externally triggers clean recovery on next update.
+                      (delete-file db)
+                      (setq writes 0)
+                      (should (equal dir (my-c-toolchain-update-clangd-db)))
+                      (should (= writes 1))
+                      (should (file-exists-p db))))
+                (set-buffer-modified-p nil)
+                (kill-buffer (current-buffer))))))
+      (delete-directory tmp t))))
+
+(ert-deftest nn-c-toolchain-external-config-precedence-and-single-walk ()
+  (require 'init-c-toolchains)
+  (let* ((tmp (make-temp-file "nn-clangd-ext-" t))
+         (nn-directory (expand-file-name "cache/" tmp))
+         (my-c-toolchain--clangd-db-cache (make-hash-table :test #'equal))
+         (orig-ldf (symbol-function 'locate-dominating-file))
+         (walks 0)
+         (proj-calls 0))
+    (unwind-protect
+        (cl-letf (((symbol-function 'executable-find)
+                   (lambda (cmd &rest _) (concat "/usr/bin/" cmd)))
+                  ((symbol-function 'locate-dominating-file)
+                   (lambda (&rest args) (cl-incf walks) (apply orig-ldf args)))
+                  ((symbol-function 'project-current)
+                   (lambda (&rest _) (cl-incf proj-calls) nil)))
+          (dolist (marker '("compile_commands.json" "compile_flags.txt" ".clangd" "build/compile_commands.json"))
+            (let* ((sub (expand-file-name (replace-regexp-in-string "[/.]" "_" marker) tmp))
+                   (marker-path (expand-file-name marker sub))
+                   (src (expand-file-name "main.c" sub)))
+              (make-directory (file-name-directory marker-path) t)
+              (with-temp-file marker-path (insert "[]\n"))
+              (with-temp-file src (insert "int main(void) { return 0; }\n"))
+              (with-current-buffer (find-file-noselect src)
+                (unwind-protect
+                    (progn
+                      (c-mode)
+                      (setq walks 0 proj-calls 0)
+                      (should-not (my-c-toolchain-update-clangd-db))
+                      (should (= walks 1))
+                      (should (= proj-calls 1)))
+                  (set-buffer-modified-p nil)
+                  (kill-buffer (current-buffer)))))))
+      (delete-directory tmp t))))
+
+(ert-deftest nn-c-toolchain-entry-cap-and-case-insensitive-dedup ()
+  (require 'init-c-toolchains)
+  (let* ((tmp (make-temp-file "nn-clangd-cap-" t))
+         (nn-directory (expand-file-name "cache/" tmp))
+         (my-c-toolchain--clangd-db-cache (make-hash-table :test #'equal))
+         (my-c-toolchain-clangd-db-max-entries 3)
+         (dir nil))
+    (unwind-protect
+        (cl-letf (((symbol-function 'executable-find)
+                   (lambda (cmd &rest _) (concat "/usr/bin/" cmd))))
+          (dotimes (i 5)
+            (let ((src (expand-file-name (format "f%d.c" i) tmp)))
+              (with-temp-file src (insert "int x;\n"))
+              (with-current-buffer (find-file-noselect src)
+                (unwind-protect
+                    (progn
+                      (c-mode)
+                      (setq dir (my-c-toolchain-update-clangd-db)))
+                  (set-buffer-modified-p nil)
+                  (kill-buffer (current-buffer))))))
+          (let* ((db (expand-file-name "compile_commands.json" dir))
+                 (entries (with-temp-buffer
+                            (insert-file-contents db)
+                            (append (json-parse-buffer :object-type 'plist :array-type 'array) nil)))
+                 (files (mapcar (lambda (e) (file-name-nondirectory (plist-get e :file))) entries)))
+            ;; Bounded to 3 most recent entries: f4.c, f3.c, f2.c.
+            (should (= 3 (length entries)))
+            (should (equal '("f4.c" "f3.c" "f2.c") files))
+            ;; Re-updating evicted f0.c misses cache and re-adds it at the front.
+            (let ((evicted-src (expand-file-name "f0.c" tmp)))
+              (with-current-buffer (find-file-noselect evicted-src)
+                (unwind-protect
+                    (progn
+                      (c-mode)
+                      (should (equal dir (my-c-toolchain-update-clangd-db))))
+                  (set-buffer-modified-p nil)
+                  (kill-buffer (current-buffer)))))
+            (let* ((after (with-temp-buffer
+                            (insert-file-contents db)
+                            (append (json-parse-buffer :object-type 'plist :array-type 'array) nil)))
+                   (after-files (mapcar (lambda (e) (file-name-nondirectory (plist-get e :file))) after)))
+              (should (= 3 (length after)))
+              (should (equal '("f0.c" "f4.c" "f3.c") after-files)))
+            ;; Case-insensitive :file replacement keeps a single entry for the same path.
+            (let ((mixed-entry (list :directory (file-name-as-directory tmp)
+                                     :file (upcase (expand-file-name "f0.c" tmp))
+                                     :arguments (vector "/usr/bin/clang" "-std=c17" "-Wall" "-Wextra"
+                                                        "-c" (upcase (expand-file-name "f0.c" tmp))))))
+              (with-temp-file db
+                (insert (json-serialize (vector mixed-entry))))
+              (clrhash my-c-toolchain--clangd-db-cache)
+              (with-current-buffer (find-file-noselect (expand-file-name "f0.c" tmp))
+                (unwind-protect
+                    (progn
+                      (c-mode)
+                      (should (equal dir (my-c-toolchain-update-clangd-db))))
+                  (set-buffer-modified-p nil)
+                  (kill-buffer (current-buffer))))
+              (let ((deduped (with-temp-buffer
+                               (insert-file-contents db)
+                               (append (json-parse-buffer :object-type 'plist :array-type 'array) nil))))
+                (should (= 1 (length deduped)))))))
+      (delete-directory tmp t))))
+
 (provide 'upstream-features-tests)
 ;;; upstream-features-tests.el ends here

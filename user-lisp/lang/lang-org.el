@@ -15,6 +15,17 @@
          'org-link
        '(warning org-link)))))
 
+(defun nn-org-confirm-babel-evaluate-p (lang _body)
+  "Require confirmation before evaluating untrusted Org Babel blocks.
+Allow safe diagram blocks (\"plantuml\") and buffers whose file lives inside
+`org-directory'; require confirmation for everything else, including unsaved
+or indirect buffers without a `buffer-file-name'."
+  (not (or (string= lang "plantuml")
+           (and (stringp buffer-file-name)
+                (boundp 'org-directory)
+                (stringp org-directory)
+                (file-in-directory-p buffer-file-name org-directory)))))
+
 (use-package org
   :ensure nil
   :bind
@@ -54,7 +65,7 @@
   (org-ellipsis nn-fold-string)
   (org-enforce-todo-dependencies t)
   (org-tags-column 0)
-  (org-confirm-babel-evaluate nil)
+  (org-confirm-babel-evaluate #'nn-org-confirm-babel-evaluate-p)
   (org-catch-invisible-edits 'show-and-error)
   (org-hide-emphasis-markers t)
   (org-hide-leading-stars t)
