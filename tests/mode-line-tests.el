@@ -27,6 +27,34 @@
   (should (or (not (boundp 'server-switch-hook))
               (not (memq 'nn-run-switch-buffer-hooks-h server-switch-hook)))))
 
+(ert-deftest nn-init-def-no-unused-flyspell-option ()
+  (should-not (boundp 'nn-flyspell-everywhere)))
+
+(ert-deftest nn-init-def-custom-no-eval-whitelist ()
+  (load (expand-file-name "custom.el" user-emacs-directory) nil t)
+  (should-not (assoc 'eval safe-local-variable-values))
+  (should (assoc 'citre-mode safe-local-variable-values)))
+
+(ert-deftest nn-init-def-org-babel-confirm-predicate ()
+  (load (expand-file-name "user-lisp/lang/lang-org.el" user-emacs-directory) nil t)
+  (should (eq org-confirm-babel-evaluate #'nn-org-confirm-babel-evaluate-p))
+  (let ((org-directory (make-temp-file "nn-org-" t)))
+    (unwind-protect
+        (progn
+          (with-temp-buffer
+            (should (eq t (nn-org-confirm-babel-evaluate-p "shell" "echo hi")))
+            (should (eq t (nn-org-confirm-babel-evaluate-p "emacs-lisp" "(+ 1 1)")))
+            (should-not (nn-org-confirm-babel-evaluate-p "plantuml" "@startuml")))
+          (with-temp-buffer
+            (setq buffer-file-name (expand-file-name "untrusted.org" temporary-file-directory))
+            (should (eq t (nn-org-confirm-babel-evaluate-p "shell" "echo hi")))
+            (should-not (nn-org-confirm-babel-evaluate-p "plantuml" "@startuml")))
+          (with-temp-buffer
+            (setq buffer-file-name (expand-file-name "notes.org" org-directory))
+            (should-not (nn-org-confirm-babel-evaluate-p "shell" "echo hi"))
+            (should-not (nn-org-confirm-babel-evaluate-p "emacs-lisp" "(+ 1 1)"))))
+      (delete-directory org-directory t))))
+
 (ert-deftest nn-mode-line-static-click-keymaps ()
   (let ((first (nn-mode-line--prop "A" "help" #'flymake-show-buffer-diagnostics))
         (second (nn-mode-line--prop "B" "help" #'flymake-show-buffer-diagnostics)))

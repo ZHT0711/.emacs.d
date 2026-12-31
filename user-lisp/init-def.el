@@ -8,11 +8,6 @@
   :type 'directory
   :group 'nn)
 
-(defcustom nn-flyspell-everywhere t
-  "Non-nil to enable flyspell in all buffers."
-  :type 'boolean
-  :group 'nn)
-
 (defcustom nn-fold-string "…"
   "String used for folding/truncating display."
   :type 'string

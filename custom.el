@@ -71,12 +71,7 @@
   '(safe-local-variable-values
     '((citre-mode . t) (citre-mode) (citre-mode . 1)
      (nn-citre-external-tags "~/.cache/tags/system.tags")
-     (counsel-etags-extra-tags-files "~/.cahce/tags/system.tags")
-     (eval and buffer-file-name (not (eq major-mode 'package-recipe-mode))
-      (or (require 'package-recipe-mode nil t)
-          (let ((load-path (cons "../package-build" load-path)))
-            (require 'package-recipe-mode nil t)))
-      (package-recipe-mode)))))
+     (counsel-etags-extra-tags-files "~/.cahce/tags/system.tags"))))
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
  ;; If you edit it by hand, you could mess it up, so be careful.

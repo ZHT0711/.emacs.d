@@ -18,8 +18,6 @@
   :ensure nil
   :hook (window-setup . (lambda () (setq inhibit-redisplay nil inhibit-message nil)))
   :init
-  (put 'if-let 'byte-obsolete-info nil)
-  (put 'when-let 'byte-obsolete-info nil)
   (set-default-toplevel-value 'lexical-binding t)
 
   (setq idle-update-delay 1.0
@@ -59,7 +57,6 @@
   :custom
   (user-lisp-auto-scrape nil)
   (native-comp-jit-compilation nil)
-  (native-comp-deferred-compilation nil)
   (load-prefer-newer t)
   (redisplay-skip-fontification-on-input t)
   (read-process-output-max (* 64 1024))
@@ -89,7 +86,9 @@
   (package-quickstart-file (expand-file-name "package-quickstart.el" package-user-dir))
   (package-enable-at-startup t)
   (package-install-upgrade-built-in nil)
-  (package-check-signature nil)
+  ;; Verify GPG signatures for signed GNU/NonGNU ELPA archives while allowing unsigned MELPA packages.
+  ;; Requires `gpg' in PATH (or `epg-gpg-program'); install `gnu-elpa-keyring-update' on older keyrings.
+  (package-check-signature 'allow-unsigned)
   (package-archives
    '(("melpa-cn" . "https://mirrors.tuna.tsinghua.edu.cn/elpa/melpa/")
      ("gnu-cn"   . "https://mirrors.tuna.tsinghua.edu.cn/elpa/gnu/")

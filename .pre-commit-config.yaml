@@ -1,0 +1,49 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: trailing-whitespace
+        exclude: ^user-lisp/package/nn-license-template/templates/
+      - id: check-yaml
+      - id: check-json
+
+  - repo: local
+    hooks:
+      - id: git-ignore-hygiene
+        name: Check git-ignore hygiene
+        entry: >-
+          bash -c 'tracked="$(git ls-files -i -c --exclude-standard)";
+          if [ -n "$tracked" ]; then
+            echo "Tracked ignored files detected:";
+            echo "$tracked";
+            exit 1;
+          fi'
+        language: system
+        pass_filenames: false
+
+      - id: elisp-check-parens
+        name: Check balanced parentheses in Elisp files
+        entry: >-
+          emacs --batch -Q --eval '(progn
+            (dolist (file command-line-args-left)
+              (with-temp-buffer
+                (insert-file-contents file)
+                (emacs-lisp-mode)
+                (check-parens)))
+            (setq command-line-args-left nil))'
+        language: system
+        files: \.el$
+
+      - id: python-py-compile
+        name: Compile Python helpers
+        entry: python3 -m py_compile
+        language: system
+        types: [python]
+
+      - id: python-unittest
+        name: Run Python unit tests
+        entry: python3 -m unittest discover -s tests -p 'test_*.py' -v
+        language: system
+        types: [python]
+        pass_filenames: false
