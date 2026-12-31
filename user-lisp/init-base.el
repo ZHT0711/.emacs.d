@@ -90,13 +90,7 @@
 
   (defun my-recentf-add-dired-directory-h ()
     "Add dired directories to recentf file list."
-    (recentf-add-file default-directory))
-
-  (defun my-recentf-touch-buffer-h ()
-    "Bump file in recent file list when it is switched or written to."
-    (when buffer-file-name
-      (recentf-add-file buffer-file-name))
-    nil))
+    (recentf-add-file default-directory)))
 
 (use-package autorevert
   :ensure nil
