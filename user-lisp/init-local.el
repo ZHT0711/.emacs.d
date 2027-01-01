@@ -3,11 +3,13 @@
 ;; 开启 delete-selection-mode：输入字符会替换选中区域
 (delete-selection-mode 1)
 
-;;在标题栏显示路径~
+;; 在标题栏显示路径并保留未保存指示符
 (setq frame-title-format
-      '((:eval (if (buffer-file-name)
-                   (abbreviate-file-name (buffer-file-name))
-                 "%b"))))
+      '(:eval (concat
+               (if (and buffer-file-name (buffer-modified-p)) "● " "")
+               (if buffer-file-name
+                   (abbreviate-file-name buffer-file-name)
+                 (buffer-name)))))
 
 ;;This is a little shortcut for me to open the file
 (defun my-smart-find-file ()
@@ -120,18 +122,18 @@
 ;; 使用 Ctrl+Shift+鼠标左键 来添加或移除光标
 (global-set-key (kbd "C-S-<mouse-1>") 'mc/add-cursor-on-click)
 
-(require 'multiple-cursors)
-(defun mc/toggle-cursor-at-point ()
-  "在光标位置添加或移除一个光标。"
-  (interactive)
-  (if multiple-cursors-mode
-      (message "Cannot toggle cursor at point while `multiple-cursors-mode' is active.")
-    (let ((existing (mc/fake-cursor-at-point)))
-      (if existing
-          (mc/remove-fake-cursor existing)
-        (mc/create-fake-cursor-at-point)))))
-(add-to-list 'mc/cmds-to-run-once 'mc/toggle-cursor-at-point)
-(global-set-key (kbd "C-M-<") 'mc/toggle-cursor-at-point) ; 绑定到 Ctrl+Shift+,+Alt
+(with-eval-after-load 'multiple-cursors
+  (defun mc/toggle-cursor-at-point ()
+    "在光标位置添加或移除一个光标。"
+    (interactive)
+    (if multiple-cursors-mode
+        (message "Cannot toggle cursor at point while `multiple-cursors-mode' is active.")
+      (let ((existing (mc/fake-cursor-at-point)))
+        (if existing
+            (mc/remove-fake-cursor existing)
+          (mc/create-fake-cursor-at-point)))))
+  (add-to-list 'mc/cmds-to-run-once 'mc/toggle-cursor-at-point)
+  (global-set-key (kbd "C-M-<") 'mc/toggle-cursor-at-point)) ; 绑定到 Ctrl+Shift+,+Alt
 
 ;;C-x C-/使用vundo
 (use-package vundo
@@ -147,23 +149,17 @@
 (with-eval-after-load 'neomacs-effects
   (customize-set-variable 'neomacs-effect-cursor-color-cycle '(:enabled nil)))
 
-;;以下改掉gptel的api的response地址
-(setq gptel-backend
-      (gptel-make-openai "DS" ; 后端名称，可自定义
-        :host "api.deepseek.com"    ; 替换为你的 API 主机地址
-        :endpoint "/chat/completions" ; 替换为你的 API 端点路径
-        :stream t                    ; 是否启用流式传输
-        :key 'gptel-api-key          ; 从 ~/.authinfo 读取（auth-source），不放明文
-        :models '(deepseek-flash))) ; 可用的模型列表
-
-;; gptel-model 默认值为 nil，不在上面的 :models 列表里，会导致每次请求前发出
-;; "Preferred `gptel-model' \"nil\" not supported in \"DS\" ..." 警告（必须是符号，字符串会再触发一条警告）。
-(setq gptel-model 'deepseek-v4-flash)
-
-(setq default-process-coding-system '(utf-8-unix . utf-8-unix))
-
-(provide 'init-local)
-;;; init-local.el ends here
+;; 以下改掉 gptel 的 api 地址（按需加载）
+(with-eval-after-load 'gptel
+  (setq gptel-backend
+        (gptel-make-openai "DS" ; 后端名称，可自定义
+          :host "api.deepseek.com"    ; 替换为你的 API 主机地址
+          :endpoint "/chat/completions" ; 替换为你的 API 端点路径
+          :stream t                    ; 是否启用流式传输
+          :key 'gptel-api-key          ; 从 ~/.authinfo 读取（auth-source），不放明文
+          :models '(deepseek-flash))) ; 可用的模型列表
+  ;; gptel-model 必须与 :models 中注册的符号一致，避免请求前触发警告。
+  (setq gptel-model 'deepseek-flash))
 
 (defun my/dired-auto-hide-details (&rest _)
   (dolist (win (window-list))
@@ -180,3 +176,6 @@
 ;; 窗口切换缓冲区时自动调整
 (add-hook 'window-buffer-change-functions
           #'my/dired-auto-hide-details)
+
+(provide 'init-local)
+;;; init-local.el ends here

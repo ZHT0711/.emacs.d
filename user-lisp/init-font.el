@@ -10,45 +10,73 @@
 
 (require 'cl-lib)
 
+(defvar nn-font-detection-results nil
+  "Alist recording font detection results from `init-font'.
+Each entry has the form (CATEGORY . (:matched FONT-OR-NIL :candidates LIST)).")
+
+(defun nn-font--record-result (category candidates matched)
+  "Record MATCHED font (or nil) for CATEGORY among CANDIDATES."
+  (setf (alist-get category nn-font-detection-results)
+        (list :matched matched :candidates candidates))
+  matched)
+
 ;; Default
-(cl-loop for font in '("Ioskeley Mono" "IBM Plex Mono" "JetBrains Mono"
-                       "Iosevka SS13" "Cascadia Mono")
-         when (find-font (font-spec :family font))
-         return (set-face-attribute 'default nil :family font :height 140))
+(let* ((candidates '("Ioskeley Mono" "IBM Plex Mono" "JetBrains Mono"
+                     "Iosevka SS13" "Cascadia Mono"))
+       (matched (cl-loop for font in candidates
+                         when (find-font (font-spec :family font))
+                         do (set-face-attribute 'default nil :family font :height 140)
+                         and return font)))
+  (nn-font--record-result 'default candidates matched))
 ;; Chinese
-(cl-loop for font in '("LXGW WenKai Mono" "Sarasa Mono SC"
-                       "Microsoft YaHei" "DengXian" "Simhei"
-                       "Noto Sans CJK SC")
-         for spec = (font-spec :family font)
-         when (find-font spec)
-         return (progn
-                  (setf (alist-get font face-font-rescale-alist nil nil #'equal) 1.3)
-                  (set-fontset-font t 'han spec)))
+(let* ((candidates '("LXGW WenKai Mono" "Sarasa Mono SC"
+                     "Microsoft YaHei" "DengXian" "Simhei"
+                     "Noto Sans CJK SC"))
+       (matched (cl-loop for font in candidates
+                         for spec = (font-spec :family font)
+                         when (find-font spec)
+                         do (progn
+                              (setf (alist-get font face-font-rescale-alist nil nil #'equal) 1.3)
+                              (set-fontset-font t 'han spec))
+                         and return font)))
+  (nn-font--record-result 'chinese candidates matched))
 ;; Symbol
-(cl-loop for font in '("Segoe UI Symbol" "Apple Symbols" "Symbol")
-         for spec = (font-spec :family font)
-         when (find-font spec)
-         return (set-fontset-font t 'symbol font))
+(let* ((candidates '("Segoe UI Symbol" "Apple Symbols" "Symbol"))
+       (matched (cl-loop for font in candidates
+                         for spec = (font-spec :family font)
+                         when (find-font spec)
+                         do (set-fontset-font t 'symbol font)
+                         and return font)))
+  (nn-font--record-result 'symbol candidates matched))
 ;; Emoji
-(cl-loop for font in '("Segoe UI Emoji" "Apple Color Emoji" "Noto Color Emoji")
-         for spec = (font-spec :family font)
-         when (find-font spec)
-         return (set-fontset-font t 'emoji spec))
+(let* ((candidates '("Segoe UI Emoji" "Apple Color Emoji" "Noto Color Emoji"))
+       (matched (cl-loop for font in candidates
+                         for spec = (font-spec :family font)
+                         when (find-font spec)
+                         do (set-fontset-font t 'emoji spec)
+                         and return font)))
+  (nn-font--record-result 'emoji candidates matched))
 ;; Nerd Fonts
-(cl-loop for font in '("Symbols Nerd Font Mono")
-         for spec = (font-spec :family font)
-         when (find-font spec)
-         return (progn
-                  (set-fontset-font t '(#xe000 . #xf8ff) spec)
-                  (set-fontset-font t '(#xf0000 . #xfffff) spec)))
+(let* ((candidates '("Symbols Nerd Font Mono"))
+       (matched (cl-loop for font in candidates
+                         for spec = (font-spec :family font)
+                         when (find-font spec)
+                         do (progn
+                              (set-fontset-font t '(#xe000 . #xf8ff) spec)
+                              (set-fontset-font t '(#xf0000 . #xfffff) spec))
+                         and return font)))
+  (nn-font--record-result 'nerd-font candidates matched))
 ;; Extra
-(cl-loop for font in '("Maple Mono Normal")
-         for spec = (font-spec :family font)
-         when (find-font spec)
-         return (progn
-                  (setf (alist-get font face-font-rescale-alist nil nil #'equal) 0.95)
-                  (cl-loop for char in '(?λ ?┌ ?─ ?│ ?├ ?╰ ?►)
-                           do (set-fontset-font t char spec nil 'prepend))))
+(let* ((candidates '("Maple Mono Normal"))
+       (matched (cl-loop for font in candidates
+                         for spec = (font-spec :family font)
+                         when (find-font spec)
+                         do (progn
+                              (setf (alist-get font face-font-rescale-alist nil nil #'equal) 0.95)
+                              (cl-loop for char in '(?λ ?┌ ?─ ?│ ?├ ?╰ ?►)
+                                       do (set-fontset-font t char spec nil 'prepend)))
+                         and return font)))
+  (nn-font--record-result 'extra candidates matched))
 
 ;; Font Ligature
 ;; (cl-loop for chars in '("::" "..." "->" "=>" "<=" ">=" "!==" "!=" "===" "==")

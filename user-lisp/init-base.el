@@ -1,4 +1,18 @@
 ;;; -*- lexical-binding: t -*-
+(defvar project-search-function)
+
+(defun nn-project-configure-search-function ()
+  "Select `project-ripgrep' when `rg' is available, else use built-in grep."
+  (if (executable-find "rg")
+      (setq project-search-function #'project-ripgrep)
+    (when (eq (bound-and-true-p project-search-function) #'project-ripgrep)
+      (setq project-search-function
+            (let ((std (car (get 'project-search-function 'standard-value))))
+              (cond
+               (std (eval std t))
+               ((fboundp 'project-grep) #'project-grep)
+               (t nil)))))))
+
 (use-package project
   :ensure nil
   :custom
@@ -9,7 +23,8 @@
   (project-vc-include-untracked t)
   (project-vc-merge-submodules nil)
   (project-files-relative-names t)
-  (project-search-function #'project-ripgrep))
+  :config
+  (nn-project-configure-search-function))
 
 (use-package simple
   :ensure nil

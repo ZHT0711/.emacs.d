@@ -50,19 +50,24 @@ jobs:
         run: |
           emacs --batch -Q \
             --eval '(setq user-emacs-directory (expand-file-name "./"))' \
+            --eval '(unless (featurep (quote which-key)) (defvar which-key-replacement-alist nil) (defun which-key-mode (&optional _arg) nil) (defun which-key-add-key-based-replacements (&rest pairs) (while pairs (push (cons (cons (car pairs) nil) (cons nil (cadr pairs))) which-key-replacement-alist) (setq pairs (cddr pairs)))) (provide (quote which-key)))' \
             -L user-lisp \
             -L user-lisp/package/hideshow-savefold \
             -l init-def \
             -l init-environment \
             -l init-home \
+            -l init-keybind \
+            -l init-doctor \
             -l hideshow-savefold \
             --eval '(setq-default display-fill-column-indicator-character ?\s)' \
             --eval '(add-hook (quote prog-mode-hook) (function hs-minor-mode))' \
             --eval '(hideshow-savefold-mode 1)' \
             -l tests/upstream-features-tests.el \
             -l tests/mode-line-tests.el \
+            -l tests/home-tests.el \
+            -l tests/doctor-tests.el \
             -l tests/compile-tests.el \
-            --eval '(ert-run-tests-batch-and-exit "\\`nn-\\(executable-cache\\|environment-preferences\\|home-does-not-hide-files\\|winner-restores-window-layout\\|column-guide-stipple\\|fold-\\|init-def-\\|mode-line-\\|c-toolchain-\\|compile-\\)")'
+            --eval '(ert-run-tests-batch-and-exit "\\`nn-\\(executable-cache\\|environment-preferences\\|home-\\|winner-restores-window-layout\\|column-guide-stipple\\|fold-\\|init-def-\\|mode-line-\\|evil-leader-\\|doctor-\\|startup-\\|c-toolchain-\\|compile-\\)")'
 
       - name: Compile and test Python helpers
         run: |

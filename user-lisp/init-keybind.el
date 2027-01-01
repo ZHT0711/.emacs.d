@@ -153,16 +153,45 @@ Use the current `tab-width'; whitespace inside strings is included."
 
 (defvar-keymap nn-evil-leader-map
   :doc "Personal commands available under SPC in Evil command states."
-  "SPC" #'switch-to-buffer
-  "b b" #'switch-to-buffer
+  "SPC" #'consult-buffer
+  "b b" #'consult-buffer
+  "b k" #'kill-current-buffer
   "b n" #'next-buffer
   "b p" #'previous-buffer
   "c a" #'eglot-code-actions
   "c d" #'xref-find-definitions
   "c r" #'xref-find-references
+  "c x" #'consult-flymake
+  "f f" #'find-file
+  "f r" #'my-recentf-open
   "f s" #'save-buffer
+  "g g" #'magit-status
+  "g l" #'magit-log-buffer-file
+  "h d" #'nn-doctor
   "s f" #'project-find-file
-  "s g" #'project-find-regexp)
+  "s g" #'consult-ripgrep
+  "s l" #'consult-line)
+
+;; Apply bindings explicitly so reloading this file updates an active session.
+(dolist (entry '(("SPC" . consult-buffer)
+                 ("b b" . consult-buffer)
+                 ("b k" . kill-current-buffer)
+                 ("b n" . next-buffer)
+                 ("b p" . previous-buffer)
+                 ("c a" . eglot-code-actions)
+                 ("c d" . xref-find-definitions)
+                 ("c r" . xref-find-references)
+                 ("c x" . consult-flymake)
+                 ("f f" . find-file)
+                 ("f r" . my-recentf-open)
+                 ("f s" . save-buffer)
+                 ("g g" . magit-status)
+                 ("g l" . magit-log-buffer-file)
+                 ("h d" . nn-doctor)
+                 ("s f" . project-find-file)
+                 ("s g" . consult-ripgrep)
+                 ("s l" . consult-line)))
+  (keymap-set nn-evil-leader-map (car entry) (cdr entry)))
 
 (with-eval-after-load 'evil
   ;; Keep Vim features discoverable even when familiar C-keys use Emacs commands.
@@ -222,15 +251,48 @@ Use the current `tab-width'; whitespace inside strings is included."
     "C-c w t" "spaces -> tabs"
     "C-c w s" "tabs -> spaces"
     "C-c y" "insert snippet"
+    "SPC SPC" "switch buffer"
     "SPC b" "buffers"
+    "SPC b b" "switch buffer"
+    "SPC b k" "kill buffer"
+    "SPC b n" "next buffer"
+    "SPC b p" "previous buffer"
     "SPC c" "code"
+    "SPC c a" "code actions"
+    "SPC c d" "find definition"
+    "SPC c r" "find references"
+    "SPC c x" "diagnostics"
     "SPC f" "files"
+    "SPC f f" "find file"
+    "SPC f r" "recent files"
+    "SPC f s" "save file"
+    "SPC g" "git"
+    "SPC g g" "magit status"
+    "SPC g l" "file log"
+    "SPC h" "help/diagnostics"
+    "SPC h d" "doctor"
     "SPC s" "search"
+    "SPC s f" "find project file"
+    "SPC s g" "ripgrep"
+    "SPC s l" "search lines"
     "SPC j" "jump history"
+    "SPC j b" "jump back"
+    "SPC j f" "jump forward"
     "SPC p" "paste/registers"
+    "SPC p p" "paste after"
+    "SPC p P" "paste before"
+    "SPC p r" "paste register"
     "SPC p h" "paste history"
+    "SPC p h n" "next paste"
+    "SPC p h p" "prev paste"
     "SPC u" "undo/redo"
+    "SPC u u" "undo"
+    "SPC u r" "redo"
     "SPC v" "visual selection"
+    "SPC v v" "char visual"
+    "SPC v l" "line visual"
+    "SPC v b" "block visual"
+    "SPC v r" "restore visual"
     "SPC w" "windows")
   (which-key-mode 1))
 
