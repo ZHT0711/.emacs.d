@@ -168,9 +168,23 @@ Use the current `tab-width'; whitespace inside strings is included."
   "g g" #'magit-status
   "g l" #'magit-log-buffer-file
   "h d" #'nn-doctor
+  "o d" #'dired-jump
+  "o e" #'eshell
+  "o h" 'nn-home-show
+  "o s" #'shell
+  "o t" 'ghostel
+  "q q" #'save-buffers-kill-terminal
+  "q Q" #'kill-emacs
+  "q r" #'restart-emacs
   "s f" #'project-find-file
   "s g" #'consult-ripgrep
-  "s l" #'consult-line)
+  "s l" #'consult-line
+  "s p" #'project-switch-project
+  "t f" #'toggle-frame-fullscreen
+  "t i" 'my-toggle-indent-bars
+  "t l" #'display-line-numbers-mode
+  "t t" #'toggle-truncate-lines
+  "t w" #'whitespace-mode)
 
 ;; Apply bindings explicitly so reloading this file updates an active session.
 (dolist (entry '(("SPC" . consult-buffer)
@@ -188,9 +202,23 @@ Use the current `tab-width'; whitespace inside strings is included."
                  ("g g" . magit-status)
                  ("g l" . magit-log-buffer-file)
                  ("h d" . nn-doctor)
+                 ("o d" . dired-jump)
+                 ("o e" . eshell)
+                 ("o h" . nn-home-show)
+                 ("o s" . shell)
+                 ("o t" . ghostel)
+                 ("q q" . save-buffers-kill-terminal)
+                 ("q Q" . kill-emacs)
+                 ("q r" . restart-emacs)
                  ("s f" . project-find-file)
                  ("s g" . consult-ripgrep)
-                 ("s l" . consult-line)))
+                 ("s l" . consult-line)
+                 ("s p" . project-switch-project)
+                 ("t f" . toggle-frame-fullscreen)
+                 ("t i" . my-toggle-indent-bars)
+                 ("t l" . display-line-numbers-mode)
+                 ("t t" . toggle-truncate-lines)
+                 ("t w" . whitespace-mode)))
   (keymap-set nn-evil-leader-map (car entry) (cdr entry)))
 
 (with-eval-after-load 'evil
@@ -271,10 +299,27 @@ Use the current `tab-width'; whitespace inside strings is included."
     "SPC g l" "file log"
     "SPC h" "help/diagnostics"
     "SPC h d" "doctor"
+    "SPC o" "open"
+    "SPC o d" "dired"
+    "SPC o e" "eshell"
+    "SPC o h" "home dashboard"
+    "SPC o s" "shell"
+    "SPC o t" "terminal"
+    "SPC q" "quit"
+    "SPC q q" "quit emacs"
+    "SPC q Q" "kill emacs"
+    "SPC q r" "restart emacs"
     "SPC s" "search"
     "SPC s f" "find project file"
     "SPC s g" "ripgrep"
     "SPC s l" "search lines"
+    "SPC s p" "switch project"
+    "SPC t" "toggle"
+    "SPC t f" "fullscreen"
+    "SPC t i" "indent bars"
+    "SPC t l" "line numbers"
+    "SPC t t" "truncate lines"
+    "SPC t w" "whitespace"
     "SPC j" "jump history"
     "SPC j b" "jump back"
     "SPC j f" "jump forward"

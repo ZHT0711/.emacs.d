@@ -10,6 +10,9 @@
 (require 'recentf)
 (require 'bookmark)
 
+(declare-function evil-define-key* "evil-core" (state keymap key def &rest bindings))
+(declare-function evil-normalize-keymaps "evil-core" (&optional state))
+
 (defconst nn-home-buffer-name "*HOME*")
 (defconst nn-home-content-width 64
   "Target maximum content width in columns for `*HOME*' entries.")
@@ -36,6 +39,36 @@
   "<down>" #'nn-home-next-line
   "RET" #'nn-home-return-action
   "<return>" #'nn-home-return-action)
+
+(defun nn-home--setup-evil-keybindings ()
+  "Bind `*HOME*' dashboard keys in Evil Normal and Motion states."
+  (when (fboundp 'evil-define-key*)
+    (evil-define-key* '(normal motion) nn-home-keymap
+      "q" #'quit-window
+      "n" #'nn-home-next-line
+      "p" #'nn-home-previous-line
+      "j" #'nn-home-next-line
+      "k" #'nn-home-previous-line
+      "g" #'nn-home-refresh
+      (kbd "<up>") #'nn-home-previous-line
+      (kbd "<down>") #'nn-home-next-line
+      (kbd "RET") #'nn-home-return-action
+      (kbd "<return>") #'nn-home-return-action)
+    (when-let* ((buf (get-buffer nn-home-buffer-name)))
+      (with-current-buffer buf
+        (when (fboundp 'evil-normalize-keymaps)
+          (evil-normalize-keymaps))))))
+
+(with-eval-after-load 'evil
+  (nn-home--setup-evil-keybindings))
+
+(define-derived-mode nn-home-mode special-mode "HOME"
+  "Major mode for the `*HOME*' startup dashboard."
+  (setq-local header-line-format nil
+              mode-line-format nil
+              display-line-numbers-mode nil
+              revert-buffer-function (lambda (&rest _) (nn-home-refresh)))
+  (use-local-map nn-home-keymap))
 
 (defun nn-home-group-range (group-name)
   (save-excursion
@@ -190,11 +223,7 @@
 
 (defun nn-home-create ()
   (with-current-buffer (get-buffer-create nn-home-buffer-name)
-    (setq-local header-line-format nil
-                mode-line-format nil
-                display-line-numbers-mode nil)
-    (use-local-map nn-home-keymap)
-    (read-only-mode 1)
+    (nn-home-mode)
     (add-hook 'window-size-change-functions #'nn-home--on-window-size-change)))
 
 (defun nn-home-render ()
